@@ -1018,9 +1018,9 @@
           <div class="metric-secondary" id="tmCurrExact">理論値 0.0091 A</div>
         </div>
 
-        <!-- Right: Next Target Current + Giant Countdown -->
+        <!-- Right: Next Target Current / Next Operation + Giant Countdown -->
         <div class="cockpit-metric">
-          <div class="metric-label"><span>次のセット電流まで</span><span id="tmNextAt">2.0分に変更</span></div>
+          <div class="metric-label"><span id="tmNextLabel">次のセット電流まで</span><span id="tmNextAt">2.0分に変更</span></div>
           <div class="next-hero-row">
             <span class="countdown-big" id="tmNextCountdown">02:00</span>
             <span class="next-curr-val" id="tmNextCurr">→ 0.01 A</span>
@@ -1035,6 +1035,7 @@
         <button id="tmResetBtn" title="リセット">↺</button>
         <input type="range" id="tmSeek" min="0" max="19200" step="1" value="0">
         <span class="seek-txt" id="tmSeekLabel">0.0 / 320.0 min</span>
+        <button id="tmLockBtn" title="シーク・リセット誤操作防止">🔓 ロック</button>
         <button id="tmDrawerBtn">⚙ 詳細操作・通知</button>
       </div>
 
@@ -1053,6 +1054,7 @@
           </div>
         </div>
         <div class="timer-opts">
+          <label><input type="checkbox" id="optSync00" checked> 00秒同期スタート</label>
           <label><input type="checkbox" id="optBeep" checked> ビープ音</label>
           <label><input type="checkbox" id="optVoice" checked> 音声読み上げ</label>
           <label><input type="checkbox" id="optPre30" checked> 30秒前予告</label>
@@ -1352,10 +1354,10 @@ function renderTempChart(steps, p) {
     const my = (y(s.Tstart) + y(s.Tend)) / 2;
     const segW = x(s.end) - x(s.start);
     if (s.Tstart !== s.Tend) {
-      // Sloped segment: put duration next to slope
-      const dx = s.Tend > s.Tstart ? -16 : 16;
-      const anchor = s.Tend > s.Tstart ? 'end' : 'start';
-      out += `<text x="${mx + dx}" y="${my + 4}" text-anchor="${anchor}" fill="${textC}" font-size="12" font-weight="600">${s.dur}分</text>`;
+      // Sloped segment: place duration on the right side of the line to avoid axis / neighbor overlap
+      const dx = 12;
+      const dy = s.Tend > s.Tstart ? 10 : -2;
+      out += `<text x="${mx + dx}" y="${my + dy}" text-anchor="start" fill="${textC}" font-size="12" font-weight="600">${s.dur}分</text>`;
     } else {
       // Flat segment: alternate top/bottom when narrow to prevent collision
       const isTop = (segW < 95) ? (flatToggle % 2 === 0) : true;
@@ -1752,6 +1754,13 @@ $('csvBtn').addEventListener('click', exportCsv);
 
 // ====== Universal Experiment Timer Engine ======
 let tmRunning = false;
+let tmArmed = false;
+let tmArmedTargetMs = 0;
+let tmArmedLastBeepSec = -1;
+let tmBaseWallMs = null;
+let tmLocked = false;
+let wakeLockObj = null;
+let lastScrolledRowMin = null;
 let tmElapsedSec = 0;
 let tmSpeed = 1;
 let tmLastFrame = null;
@@ -1759,6 +1768,22 @@ let tmRaf = null;
 let audioCtx = null;
 let firedAlerts = new Set();
 const expLogs = [];
+
+async function setWakeLock(enable) {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    if (enable && !wakeLockObj) {
+      wakeLockObj = await navigator.wakeLock.request('screen');
+      wakeLockObj.addEventListener('release', () => { wakeLockObj = null; });
+    } else if (!enable && wakeLockObj) {
+      await wakeLockObj.release();
+      wakeLockObj = null;
+    }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (tmRunning || tmArmed)) setWakeLock(true);
+});
 
 function fmtHMS(sec) {
   sec = Math.max(0, Math.floor(sec));
@@ -1769,11 +1794,27 @@ function fmtHMS(sec) {
 }
 
 function fmtMS(sec) {
-  sec = Math.max(0, Math.ceil(sec));
+  sec = Math.max(0, Math.floor(sec));
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
 }
+
+function fmtClock24(ms, withSec = true) {
+  const d = new Date(ms);
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(d.getMinutes()).padStart(2, '0');
+  if (!withSec) return `${h}:${m}`;
+  const s = String(d.getSeconds()).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+function getBaseWallMs() {
+  if (tmArmed) return tmArmedTargetMs;
+  if (tmRunning && tmSpeed === 1 && tmBaseWallMs !== null) return tmBaseWallMs;
+  return Date.now() - tmElapsedSec * 1000;
+}
+let lastTableMinuteKey = '';
 
 function playBeep(kind = 'step') {
   if (!$('optBeep').checked) return;
@@ -1855,7 +1896,9 @@ function getDiscreteCurrentState(tMin, steps, p) {
     if (uniq[i].tMin <= tMin + 1e-6) currentSet = uniq[i];
     else break;
   }
-  const nextSet = uniq.find(pt => pt.tMin > tMin + 1e-6 && Math.abs(pt.I - currentSet.I) > 1e-5) || null;
+  // Next step where rounded 0.01 A value actually changes (avoids false alert on 0.01 A -> 0.01 A)
+  const currRounded = Math.round(currentSet.I * 100);
+  const nextSet = uniq.find(pt => pt.tMin > tMin + 1e-6 && Math.round(pt.I * 100) !== currRounded) || null;
   return { currentSet, nextSet };
 }
 
@@ -1866,13 +1909,24 @@ function syncTimerUI(fromParamChange = false) {
   const totalSec = totalMin * 60;
   if (tmElapsedSec > totalSec) tmElapsedSec = totalSec;
 
+  const nowMs = Date.now();
+  const nowIntSec = Math.floor(nowMs / 1000);
+  const baseMs = getBaseWallMs();
+  const baseIntSec = Math.round(baseMs / 1000);
+  const elapsedIntSec = (tmRunning && tmSpeed === 1 && tmBaseWallMs !== null)
+    ? Math.max(0, Math.min(totalSec, nowIntSec - baseIntSec))
+    : Math.floor(tmElapsedSec);
+
   const tMin = tmElapsedSec / 60;
   const st = getStateAt(tMin, steps, p);
-  const stepRemainSec = Math.max(0, st.step.end * 60 - tmElapsedSec);
+  const stepRemainSec = Math.max(0, Math.round(st.step.end * 60) - elapsedIntSec);
   const { currentSet, nextSet } = getDiscreteCurrentState(tMin, steps, p);
+  const endClockStr = fmtClock24(baseMs + totalSec * 1000, false);
 
-  $('tmClock').textContent = fmtHMS(tmElapsedSec);
-  $('tmRemainTotal').textContent = `全体残り ${fmtHMS(totalSec - tmElapsedSec)}`;
+  $('tmClock').textContent = fmtClock24(nowIntSec * 1000, true);
+  $('tmRemainTotal').textContent = tmArmed
+    ? `00秒待機中 · 開始 ${fmtClock24(tmArmedTargetMs, true)} · 終了予定 ${endClockStr}`
+    : `経過 ${fmtHMS(elapsedIntSec)} · 終了予定 ${endClockStr}`;
   $('tmStepName').textContent = st.step.name;
   $('tmStepRemain').textContent = `工程残り ${fmtMS(stepRemainSec)}`;
   $('tmTemp').textContent = `${st.T.toFixed(1)} ℃`;
@@ -1881,23 +1935,52 @@ function syncTimerUI(fromParamChange = false) {
   // Current fixed target current (2-digit hero + 4-digit exact)
   $('tmCurr').textContent = `${currentSet.I.toFixed(2)} A`;
   $('tmCurrExact').textContent = `理論値 ${currentSet.I.toFixed(4)} A`;
-  $('tmStepCurrHint').textContent = `${currentSet.tMin.toFixed(1)}分〜固定`;
+  $('tmStepCurrHint').textContent = `${fmtClock24(baseMs + currentSet.tMin * 60000, false)}〜固定`;
 
-  // Next target current + giant countdown
+  // Timeline events (used for both next operation fallback & inline milestone)
+  const events = buildTimelineEvents(steps, p);
+  const nextSpecial = events.find(ev => ev.tSec > elapsedIntSec + 0.5 && ev.kind !== 'curr');
+
+  // Next target current OR next operation OR 00-sec arming countdown (exact integer-second sync with left clock)
   const cdEl = $('tmNextCountdown');
-  if (nextSet) {
-    const remainToNext = Math.max(0, nextSet.tMin * 60 - tmElapsedSec);
+  const nextCurrEl = $('tmNextCurr');
+  if (tmArmed) {
+    const targetIntSec = Math.round(tmArmedTargetMs / 1000);
+    const remainArmSec = Math.max(0, targetIntSec - nowIntSec);
+    $('tmNextLabel').textContent = '00秒同期スタートまで';
+    cdEl.textContent = fmtMS(remainArmSec);
+    cdEl.classList.toggle('urgent', remainArmSec <= 10);
+    nextCurrEl.style.fontSize = 'clamp(1.25rem, 1.9vw, 1.65rem)';
+    nextCurrEl.textContent = `→ 開始 (${currentSet.I.toFixed(2)} A)`;
+    $('tmNextAt').textContent = `${fmtClock24(tmArmedTargetMs, true)} に開始`;
+    $('tmNextCurrSub').textContent = 'もう一度押すと待機を解除できます';
+    $('tmStartBtn').textContent = `⏳ 待機中 (${remainArmSec}秒)`;
+  } else if (nextSet) {
+    const remainToNext = Math.max(0, Math.round(nextSet.tMin * 60) - elapsedIntSec);
+    $('tmNextLabel').textContent = '次のセット電流まで';
     cdEl.textContent = fmtMS(remainToNext);
     cdEl.classList.toggle('urgent', remainToNext <= 30 && remainToNext > 0);
-    $('tmNextCurr').textContent = `→ ${nextSet.I.toFixed(2)} A`;
-    $('tmNextAt').textContent = `${nextSet.tMin.toFixed(1)}分に変更`;
+    nextCurrEl.style.fontSize = '';
+    nextCurrEl.textContent = `→ ${nextSet.I.toFixed(2)} A`;
+    $('tmNextAt').textContent = `${fmtClock24(baseMs + nextSet.tMin * 60000, false)} に変更`;
     $('tmNextCurrSub').textContent = `理論値 ${nextSet.I.toFixed(4)} A`;
+  } else if (nextSpecial) {
+    const remainOp = Math.max(0, Math.round(nextSpecial.tSec) - elapsedIntSec);
+    $('tmNextLabel').textContent = '次の操作まで';
+    cdEl.textContent = fmtMS(remainOp);
+    cdEl.classList.toggle('urgent', remainOp <= 30 && remainOp > 0);
+    nextCurrEl.style.fontSize = 'clamp(1.25rem, 1.9vw, 1.65rem)';
+    nextCurrEl.textContent = `→ ${nextSpecial.label.replace(/ \(.*\)/, '').replace(/ 開始$/, '')}`;
+    $('tmNextAt').textContent = `${fmtClock24(baseMs + nextSpecial.tSec * 1000, false)} に実行`;
+    $('tmNextCurrSub').textContent = `電流 ${currentSet.I.toFixed(2)} A を維持`;
   } else {
-    cdEl.textContent = '--:--';
+    $('tmNextLabel').textContent = '全工程完了';
+    cdEl.textContent = '完了';
     cdEl.classList.remove('urgent');
-    $('tmNextCurr').textContent = '維持';
-    $('tmNextAt').textContent = '変更なし';
-    $('tmNextCurrSub').textContent = '終了まで現在の電流を維持';
+    nextCurrEl.style.fontSize = '';
+    nextCurrEl.textContent = '';
+    $('tmNextAt').textContent = '終了';
+    $('tmNextCurrSub').textContent = 'シャッター閉・電源オフを確認';
   }
 
   // H2 badge
@@ -1922,10 +2005,7 @@ function syncTimerUI(fromParamChange = false) {
   seek.value = Math.floor(tmElapsedSec);
   $('tmSeekLabel').textContent = `${tMin.toFixed(1)} / ${totalMin.toFixed(1)} min`;
 
-  // Show next non-current milestone (step change or H2) inline if relevant
-  const events = buildTimelineEvents(steps, p);
-  const nextSpecial = events.find(ev => ev.tSec > tmElapsedSec + 0.5 && ev.kind !== 'curr');
-  $('tmNextEventInline').textContent = nextSpecial ? `次イベント: ${nextSpecial.label} (${fmtMS(nextSpecial.tSec - tmElapsedSec)})` : '';
+  $('tmNextEventInline').textContent = (nextSet && nextSpecial) ? `次イベント: ${nextSpecial.label} (${fmtMS(nextSpecial.tSec - tmElapsedSec)})` : '';
 
   // Update tab badge
   const tabBadge = $('tabTimerBadge');
@@ -1934,7 +2014,8 @@ function syncTimerUI(fromParamChange = false) {
     tabBadge.textContent = fmtHMS(tmElapsedSec);
   }
 
-  // Mirror temp chart & rebuild simple current schedule table when parameters change
+  // Mirror temp chart & rebuild simple current schedule table when parameters or base minute change
+  const tableMinKey = `${fmtClock24(baseMs, false)}_${opStep}_${totalMin}`;
   if (fromParamChange) {
     const lt = $('liveTempChart');
     if (lt && $('tempChart')) {
@@ -1943,8 +2024,11 @@ function syncTimerUI(fromParamChange = false) {
       $('liveTempLegend').innerHTML = $('tempLegend').innerHTML;
       if (lt._meta) bindHover(lt, 'tempHoverRect', 'tempCross', 'tempDot', lt._meta.pad, lt._meta.pw, lt._meta.totalT, steps, p, s => lt._meta.pad.top + lt._meta.ph - (s.T / lt._meta.yMax) * lt._meta.ph);
     }
-    renderLiveCurrTable(steps, p);
     firedAlerts.clear();
+  }
+  if (fromParamChange || tableMinKey !== lastTableMinuteKey) {
+    renderLiveCurrTable(steps, p, baseMs);
+    lastTableMinuteKey = tableMinKey;
   }
   highlightLiveCurrTable(currentSet.tMin, nextSet ? nextSet.tMin : -1);
 
@@ -1977,7 +2061,7 @@ function syncTimerUI(fromParamChange = false) {
   }
 }
 
-function renderLiveCurrTable(steps, p) {
+function renderLiveCurrTable(steps, p, baseMs = getBaseWallMs()) {
   const tbody = $('liveCurrTbody');
   if (!tbody) return;
   const pts = [];
@@ -1995,7 +2079,7 @@ function renderLiveCurrTable(steps, p) {
 
   tbody.innerHTML = pts.map(pt => `
     <tr data-tmin="${pt.tMin}">
-      <td>${pt.tMin.toFixed(0)}分</td>
+      <td style="font-weight:700;">${fmtClock24(baseMs + pt.tMin * 60000, false)}</td>
       <td><span class="dot" style="background:${COLORS[pt.type]};margin-right:5px;"></span>${pt.stepName}</td>
       <td>${pt.T.toFixed(0)}℃</td>
       <td><span class="live-curr-2">${pt.I.toFixed(2)} A</span><span class="live-curr-4">(${pt.I.toFixed(4)})</span></td>
@@ -2006,13 +2090,22 @@ function renderLiveCurrTable(steps, p) {
 function highlightLiveCurrTable(currMin, nextMin) {
   const tbody = $('liveCurrTbody');
   if (!tbody) return;
+  let currRow = null;
   tbody.querySelectorAll('tr').forEach(tr => {
     const t = parseFloat(tr.dataset.tmin);
     tr.classList.remove('row-past', 'row-curr', 'row-next');
-    if (Math.abs(t - currMin) < 1e-4) tr.classList.add('row-curr');
+    if (Math.abs(t - currMin) < 1e-4) { tr.classList.add('row-curr'); currRow = tr; }
     else if (nextMin >= 0 && Math.abs(t - nextMin) < 1e-4) tr.classList.add('row-next');
     else if (t < currMin - 1e-4) tr.classList.add('row-past');
   });
+  if (currRow && lastScrolledRowMin !== currMin) {
+    lastScrolledRowMin = currMin;
+    const scroller = tbody.closest('.live-table-scroll');
+    if (scroller) {
+      const targetTop = Math.max(0, currRow.offsetTop - 42);
+      scroller.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }
+  }
 }
 
 function checkAlerts(prevSec, currSec) {
@@ -2038,48 +2131,91 @@ function checkAlerts(prevSec, currSec) {
 
 function timerLoop(now) {
   if (!tmRunning) return;
-  if (tmLastFrame !== null) {
+  const prev = tmElapsedSec;
+  const p = getParams();
+  const steps = buildSteps(p);
+  const totalSec = steps[steps.length - 1].end * 60;
+  if (tmSpeed === 1 && tmBaseWallMs !== null) {
+    tmElapsedSec = Math.min(totalSec, Math.max(0, (Date.now() - tmBaseWallMs) / 1000));
+  } else if (tmLastFrame !== null) {
     const dt = (now - tmLastFrame) / 1000 * tmSpeed;
-    const prev = tmElapsedSec;
-    const p = getParams();
-    const steps = buildSteps(p);
-    const totalSec = steps[steps.length - 1].end * 60;
     tmElapsedSec = Math.min(totalSec, tmElapsedSec + dt);
-    checkAlerts(prev, tmElapsedSec);
-    syncTimerUI();
-    if (tmElapsedSec >= totalSec) {
-      tmRunning = false;
-      $('tmStartBtn').textContent = '▶ 開始';
-      return;
-    }
+  }
+  checkAlerts(prev, tmElapsedSec);
+  syncTimerUI();
+  if (tmElapsedSec >= totalSec) {
+    tmRunning = false;
+    setWakeLock(false);
+    $('tmStartBtn').textContent = '▶ 開始';
+    return;
   }
   tmLastFrame = now;
   tmRaf = requestAnimationFrame(timerLoop);
 }
 
+function startExperimentNow(fixedStartMs = null) {
+  tmArmed = false;
+  tmRunning = true;
+  tmBaseWallMs = fixedStartMs !== null ? fixedStartMs : (Date.now() - tmElapsedSec * 1000);
+  setWakeLock(true);
+  $('tmStartBtn').textContent = '⏸ 一時停止';
+  if (tmElapsedSec === 0) {
+    const p = getParams();
+    playBeep('step');
+    speakJa(`実験を開始します。初期昇温、電流は ${calcI(p.T0, p.a, p.b).toFixed(2)} アンペアです。`);
+  }
+  tmLastFrame = null;
+  tmRaf = requestAnimationFrame(timerLoop);
+  syncTimerUI();
+}
+
 $('tmStartBtn').addEventListener('click', () => {
-  tmRunning = !tmRunning;
-  $('tmStartBtn').textContent = tmRunning ? '⏸ 一時停止' : '▶ 再開';
-  if (tmRunning) {
-    if (tmElapsedSec === 0) {
-      const p = getParams();
-      playBeep('step');
-      speakJa(`実験を開始します。初期昇温、電流は ${calcI(p.T0, p.a, p.b).toFixed(2)} アンペアです。`);
+  // Cancel arming if currently waiting for 00s
+  if (tmArmed) {
+    tmArmed = false;
+    setWakeLock(false);
+    $('tmStartBtn').textContent = '▶ 開始';
+    syncTimerUI();
+    return;
+  }
+  if (!tmRunning) {
+    // Warm up Web Audio on user gesture (important for iPad Safari)
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+    const sync00 = $('optSync00') && $('optSync00').checked;
+    const now = new Date();
+    if (tmElapsedSec === 0 && sync00 && now.getSeconds() !== 0) {
+      tmArmed = true;
+      tmArmedTargetMs = Math.ceil(now.getTime() / 60000) * 60000;
+      tmArmedLastBeepSec = -1;
+      setWakeLock(true);
+      syncTimerUI(true);
+      return;
     }
-    tmLastFrame = null;
-    tmRaf = requestAnimationFrame(timerLoop);
-  } else if (tmRaf) {
-    cancelAnimationFrame(tmRaf);
+    startExperimentNow();
+  } else {
+    tmRunning = false;
+    setWakeLock(false);
+    if (tmRaf) cancelAnimationFrame(tmRaf);
+    $('tmStartBtn').textContent = '▶ 再開';
+    syncTimerUI();
   }
 });
 
 $('tmResetBtn').addEventListener('click', () => {
+  if (tmLocked) return;
   tmRunning = false;
+  tmArmed = false;
+  tmBaseWallMs = null;
+  setWakeLock(false);
   if (tmRaf) cancelAnimationFrame(tmRaf);
   tmElapsedSec = 0;
+  lastScrolledRowMin = null;
   firedAlerts.clear();
   $('tmStartBtn').textContent = '▶ 開始';
-  syncTimerUI();
+  syncTimerUI(true);
 });
 
 $('tmBack1Btn').addEventListener('click', () => {
@@ -2113,7 +2249,9 @@ $('tmNextStepBtn').addEventListener('click', () => {
 });
 
 $('tmSeek').addEventListener('input', e => {
+  if (tmLocked) return;
   tmElapsedSec = parseFloat(e.target.value) || 0;
+  tmBaseWallMs = Date.now() - tmElapsedSec * 1000;
   firedAlerts.clear();
   syncTimerUI();
 });
@@ -2121,6 +2259,7 @@ $('tmSeek').addEventListener('input', e => {
 $('tmSpeedBtns').addEventListener('click', e => {
   if (e.target.tagName !== 'BUTTON') return;
   tmSpeed = parseFloat(e.target.dataset.speed);
+  tmBaseWallMs = Date.now() - tmElapsedSec * 1000;
   document.querySelectorAll('#tmSpeedBtns button').forEach(b => b.classList.remove('active'));
   e.target.classList.add('active');
 });
@@ -2128,6 +2267,14 @@ $('tmSpeedBtns').addEventListener('click', e => {
 $('tmTestSoundBtn').addEventListener('click', () => {
   playBeep('step');
   speakJa('通知テストです。次の設定電流は 0.24 アンペアです。');
+});
+
+$('tmLockBtn').addEventListener('click', () => {
+  tmLocked = !tmLocked;
+  $('tmLockBtn').textContent = tmLocked ? '🔒 ロック中' : '🔓 ロック';
+  $('tmLockBtn').classList.toggle('primary', tmLocked);
+  $('tmSeek').disabled = tmLocked;
+  $('tmResetBtn').disabled = tmLocked;
 });
 
 $('tmLogBtn').addEventListener('click', () => {
@@ -2177,9 +2324,11 @@ $('liveStepBtns').addEventListener('click', e => {
 });
 
 $('liveCurrTbody').addEventListener('click', e => {
+  if (tmLocked) return;
   const tr = e.target.closest('tr[data-tmin]');
   if (!tr) return;
   tmElapsedSec = parseFloat(tr.dataset.tmin) * 60;
+  tmBaseWallMs = Date.now() - tmElapsedSec * 1000;
   firedAlerts.clear();
   syncTimerUI();
 });
@@ -2196,6 +2345,25 @@ $('mainTabs').addEventListener('click', e => {
   document.body.classList.toggle('timer-mode', target === 'tabTimer');
   syncTimerUI(true);
 });
+
+// Keep real-time 24h clock ticking & handle 00-second synchronized auto-start
+setInterval(() => {
+  if (tmArmed) {
+    const remainMs = tmArmedTargetMs - Date.now();
+    const remainSec = Math.ceil(remainMs / 1000);
+    if (remainMs <= 0) {
+      startExperimentNow(tmArmedTargetMs);
+      return;
+    }
+    if (remainSec <= 3 && remainSec >= 1 && remainSec !== tmArmedLastBeepSec) {
+      tmArmedLastBeepSec = remainSec;
+      playBeep('pre');
+    }
+    syncTimerUI(false);
+  } else if (!tmRunning) {
+    syncTimerUI(false);
+  }
+}, 200);
 
 updateAll();
 </script>
