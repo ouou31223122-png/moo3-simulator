@@ -769,29 +769,29 @@
 
     <div class="slider-grid">
       <div class="slider-row">
-        <label><span class="dot" style="background:var(--c-heat)"></span>初期昇温 (→450℃)</label>
-        <input type="range" id="t_heat1" min="5" max="60" step="1" value="15">
-        <span class="val-badge" id="v_heat1">15分</span>
+        <label><span class="dot" style="background:var(--c-heat)"></span>初期昇温 (→452℃)</label>
+        <input type="range" id="t_heat1" min="8" max="60" step="2" value="16">
+        <span class="val-badge" id="v_heat1">16分</span>
       </div>
       <div class="slider-row">
-        <label><span class="dot" style="background:var(--c-hold)"></span>450℃保持</label>
+        <label><span class="dot" style="background:var(--c-hold)"></span>452℃保持</label>
         <input type="range" id="t_hold1" min="0" max="90" step="5" value="30">
         <span class="val-badge" id="v_hold1">30分</span>
       </div>
       <div class="slider-row">
-        <label><span class="dot" style="background:var(--c-heat)"></span>第2昇温 (→600℃)</label>
-        <input type="range" id="t_heat2" min="5" max="60" step="1" value="20">
+        <label><span class="dot" style="background:var(--c-heat)"></span>第2昇温 (→640℃)</label>
+        <input type="range" id="t_heat2" min="10" max="60" step="2" value="20">
         <span class="val-badge" id="v_heat2">20分</span>
       </div>
       <div class="slider-row">
-        <label><span class="dot" style="background:var(--c-hold)"></span>600℃保持</label>
+        <label><span class="dot" style="background:var(--c-hold)"></span>640℃保持</label>
         <input type="range" id="t_hold2" min="0" max="90" step="5" value="20">
         <span class="val-badge" id="v_hold2">20分</span>
       </div>
       <div class="slider-row">
-        <label><span class="dot" style="background:var(--c-cool)"></span>降温 (→300℃)</label>
-        <input type="range" id="t_cool" min="5" max="60" step="1" value="15">
-        <span class="val-badge" id="v_cool">15分</span>
+        <label><span class="dot" style="background:var(--c-cool)"></span>降温 (一括→300℃)</label>
+        <input type="range" id="t_cool" min="0" max="60" step="1" value="0">
+        <span class="val-badge" id="v_cool">0分(一括)</span>
       </div>
       <div class="slider-row">
         <label><span class="dot" style="background:var(--c-hold)"></span>300℃安定化</label>
@@ -827,39 +827,39 @@
       <div class="h2-sliders" id="h2SlidersWrap">
         <div class="slider-row">
           <label>H₂照射 開始</label>
-          <input type="range" id="h2_start" min="0" max="250" step="5" value="65">
-          <span class="val-badge" id="v_h2_start">65分</span>
+          <input type="range" id="h2_start" min="0" max="250" step="1" value="66">
+          <span class="val-badge" id="v_h2_start">66分</span>
         </div>
         <div class="slider-row">
           <label>H₂照射 終了</label>
-          <input type="range" id="h2_end" min="0" max="300" step="5" value="130">
-          <span class="val-badge" id="v_h2_end">130分</span>
+          <input type="range" id="h2_end" min="0" max="300" step="1" value="116">
+          <span class="val-badge" id="v_h2_end">116分</span>
         </div>
       </div>
     </div>
 
     <details class="advanced">
-      <summary>詳細パラメータ（温度校正式・目標温度・600℃追加保持時間）を変更</summary>
+      <summary>詳細パラメータ（温度校正式・目標温度・追加保持時間）を変更</summary>
       <div class="adv-grid">
         <div class="adv-item">
           <label>校正式 定数項 a (℃)</label>
-          <input type="number" id="cal_a" step="0.1" value="638">
+          <input type="number" id="cal_a" step="0.1" value="640">
         </div>
         <div class="adv-item">
           <label>校正式 係数 b (℃)</label>
-          <input type="number" id="cal_b" step="0.01" value="130.55">
+          <input type="number" id="cal_b" step="0.1" value="135">
         </div>
         <div class="adv-item">
-          <label>初期基板温度 (℃)</label>
-          <input type="number" id="T0" step="1" value="25">
+          <label>初期開始温度 (℃)</label>
+          <input type="number" id="T0" step="1" value="142">
         </div>
         <div class="adv-item">
           <label>第1目標温度 (℃)</label>
-          <input type="number" id="T1" step="5" value="450">
+          <input type="number" id="T1" step="1" value="452">
         </div>
         <div class="adv-item">
           <label>第2目標温度 (℃)</label>
-          <input type="number" id="T2" step="5" value="600">
+          <input type="number" id="T2" step="1" value="640">
         </div>
         <div class="adv-item">
           <label>蒸着時基板温度 (℃)</label>
@@ -870,15 +870,15 @@
           <input type="number" id="Tcell" step="5" value="530">
         </div>
         <div class="adv-item">
-          <label>600℃追加保持 (min)</label>
+          <label>高温追加保持 (min)</label>
           <input type="number" id="t_h2extra" min="0" step="1" value="0">
         </div>
       </div>
     </details>
 
     <div class="btn-bar">
-      <button class="full-reset" id="resetCurrentBtn">現在の標準設定に戻す（320分・H₂照射 65–130分）</button>
-      <button class="full-reset" id="resetBasicBtn">基本プロトコルに戻す（160分・追加時間なし）</button>
+      <button class="full-reset" id="resetCurrentBtn">アナログ電源標準設定に戻す（306分・一括降温）</button>
+      <button class="full-reset" id="resetBasicBtn">簡易プロトコルに戻す（追加待機なし）</button>
     </div>
   </section>
 
@@ -1163,30 +1163,62 @@ function getParams() {
   return { a, b, T0, T1, T2, Tdep, Tcell, t_heat1, t_hold1, t_heat2, t_hold2, t_h2extra, t_cool, t_stab, t_exhaust, t_cell, t_dep, h2On, h2_start, h2_end };
 }
 
+// アナログ電源（最小単位 0.025 A, T = 640 + 135 ln(I)）指定ステップ表
+const ANALOG_HEAT1 = [
+  { dt: 0,  T: 142, I: 0.025 },
+  { dt: 2,  T: 235, I: 0.050 },
+  { dt: 4,  T: 290, I: 0.075 },
+  { dt: 6,  T: 329, I: 0.100 },
+  { dt: 8,  T: 359, I: 0.125 },
+  { dt: 10, T: 383, I: 0.150 },
+  { dt: 12, T: 404, I: 0.175 },
+  { dt: 14, T: 422, I: 0.200 },
+  { dt: 16, T: 452, I: 0.250 }
+];
+const ANALOG_HEAT2 = [
+  { dt: 0,  T: 452, I: 0.250 },
+  { dt: 2,  T: 465, I: 0.275 },
+  { dt: 4,  T: 477, I: 0.300 },
+  { dt: 6,  T: 498, I: 0.350 },
+  { dt: 8,  T: 516, I: 0.400 },
+  { dt: 10, T: 546, I: 0.500 },
+  { dt: 12, T: 571, I: 0.600 },
+  { dt: 14, T: 591, I: 0.700 },
+  { dt: 16, T: 609, I: 0.800 },
+  { dt: 18, T: 625, I: 0.900 },
+  { dt: 20, T: 640, I: 1.000 }
+];
+const ANALOG_DEP_I = 0.080;
+
 function calcI(T, a, b) {
+  if (Math.abs(a - 640) < 0.01 && Math.abs(b - 135) < 0.01) {
+    if (Math.abs(T - 300) < 0.5) return ANALOG_DEP_I;
+    if (Math.abs(T - 452) < 0.5) return 0.250;
+    if (Math.abs(T - 640) < 0.5) return 1.000;
+  }
   return Math.exp((T - a) / b);
 }
 
 function fmtI(I) {
-  return `${I.toFixed(4)} A (${I.toFixed(2)} A)`;
+  return `${I.toFixed(3)} A`;
 }
 
 function fmtIHtml(I) {
-  return `<span class="curr-main">${I.toFixed(4)} A</span><span class="curr-round">(${I.toFixed(2)} A)</span>`;
+  return `<span class="curr-main">${I.toFixed(3)} A</span>`;
 }
 
 function buildSteps(p) {
   const raw = [
-    { name: '初期昇温', short: '初期昇温', type: 'heat', dur: p.t_heat1, Tstart: p.T0, Tend: p.T1 },
-    { name: '第1保持', short: '450℃保持', type: 'hold', dur: p.t_hold1, Tstart: p.T1, Tend: p.T1 },
-    { name: '第2昇温', short: '第2昇温', type: 'heat', dur: p.t_heat2, Tstart: p.T1, Tend: p.T2 },
-    { name: '第2保持', short: '600℃保持', type: 'hold', dur: p.t_hold2, Tstart: p.T2, Tend: p.T2 },
-    { name: '600℃追加保持', short: '追加保持', type: 'hold', dur: p.t_h2extra, Tstart: p.T2, Tend: p.T2 },
-    { name: '降温', short: '降温', type: 'cool', dur: p.t_cool, Tstart: p.T2, Tend: p.Tdep },
-    { name: '温度安定化', short: '安定化', type: 'hold', dur: p.t_stab, Tstart: p.Tdep, Tend: p.Tdep },
-    { name: 'H₂排気 (ガス抜き)', short: 'ガス抜き', type: 'exhaust', dur: p.t_exhaust, Tstart: p.Tdep, Tend: p.Tdep },
-    { name: 'セル昇温', short: 'セル昇温', type: 'cell', dur: p.t_cell, Tstart: p.Tdep, Tend: p.Tdep },
-    { name: 'MoO₃蒸着', short: 'MoO₃蒸着', type: 'dep', dur: p.t_dep, Tstart: p.Tdep, Tend: p.Tdep }
+    { id: 'heat1',   name: '初期昇温', short: '初期昇温', type: 'heat', dur: p.t_heat1, Tstart: p.T0, Tend: p.T1, table: ANALOG_HEAT1 },
+    { id: 'hold1',   name: '第1保持', short: `${p.T1}℃保持`, type: 'hold', dur: p.t_hold1, Tstart: p.T1, Tend: p.T1 },
+    { id: 'heat2',   name: '第2昇温', short: '第2昇温', type: 'heat', dur: p.t_heat2, Tstart: p.T1, Tend: p.T2, table: ANALOG_HEAT2 },
+    { id: 'hold2',   name: '第2保持', short: `${p.T2}℃保持`, type: 'hold', dur: p.t_hold2, Tstart: p.T2, Tend: p.T2 },
+    { id: 'h2extra', name: '高温追加保持', short: '追加保持', type: 'hold', dur: p.t_h2extra, Tstart: p.T2, Tend: p.T2 },
+    { id: 'cool',    name: '降温 (一括)', short: '一括降温', type: 'cool', dur: p.t_cool, Tstart: p.T2, Tend: p.Tdep },
+    { id: 'stab',    name: '温度安定化', short: '安定化', type: 'hold', dur: p.t_stab, Tstart: p.Tdep, Tend: p.Tdep },
+    { id: 'exhaust', name: 'H₂排気 (ガス抜き)', short: 'ガス抜き', type: 'exhaust', dur: p.t_exhaust, Tstart: p.Tdep, Tend: p.Tdep },
+    { id: 'cell',    name: 'セル昇温', short: 'セル昇温', type: 'cell', dur: p.t_cell, Tstart: p.Tdep, Tend: p.Tdep },
+    { id: 'dep',     name: 'MoO₃蒸着', short: 'MoO₃蒸着', type: 'dep', dur: p.t_dep, Tstart: p.Tdep, Tend: p.Tdep }
   ];
   let t = 0;
   return raw.map(s => {
@@ -1198,11 +1230,33 @@ function buildSteps(p) {
   });
 }
 
+function getStepTablePoints(s, p) {
+  if (s.table && s.dur > 0) {
+    const baseDur = s.table[s.table.length - 1].dt;
+    const scale = s.dur / baseDur;
+    return s.table.map(pt => ({ dt: pt.dt * scale, T: pt.T, I: pt.I }));
+  }
+  return null;
+}
+
 function getStateAt(t, steps, p) {
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
     if (s.dur > 0 && t >= s.start && t <= s.end) {
       const dt = t - s.start;
+      const pts = getStepTablePoints(s, p);
+      if (pts) {
+        for (let j = 0; j < pts.length - 1; j++) {
+          if (dt >= pts[j].dt && dt <= pts[j + 1].dt) {
+            const f = (pts[j + 1].dt > pts[j].dt) ? (dt - pts[j].dt) / (pts[j + 1].dt - pts[j].dt) : 0;
+            const T = pts[j].T + (pts[j + 1].T - pts[j].T) * f;
+            const I = pts[j].I;
+            return { step: s, dt, T, I };
+          }
+        }
+        const lastPt = pts[pts.length - 1];
+        return { step: s, dt, T: lastPt.T, I: lastPt.I };
+      }
       const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
       return { step: s, dt, T, I: calcI(T, p.a, p.b) };
     }
@@ -1332,15 +1386,24 @@ function renderTempChart(steps, p) {
   out += `<text x="${pad.left + pw / 2}" y="${H - 8}" text-anchor="middle" fill="${mutedC}" font-size="13.5" font-weight="600">経過時間 (min)</text>`;
   out += `<text x="18" y="${pad.top + ph / 2}" text-anchor="middle" fill="${mutedC}" font-size="13.5" font-weight="600" transform="rotate(-90 18 ${pad.top + ph / 2})">基板温度 (℃)</text>`;
 
-  // Profile line segments
+  // Profile line segments (including instant 0-min drop for one-shot cooling & analog ramp curve)
   const activeTypes = new Set();
-  activeSteps.forEach(s => {
+  steps.forEach(s => {
+    if (s.dur === 0 && s.id !== 'cool') return;
     activeTypes.add(s.type);
-    out += `<line x1="${x(s.start)}" y1="${y(s.Tstart)}" x2="${x(s.end)}" y2="${y(s.Tend)}" stroke="${COLORS[s.type]}" stroke-width="4.5" stroke-linecap="round"/>`;
+    const pts = getStepTablePoints(s, p);
+    if (pts) {
+      let d = '';
+      pts.forEach((pt, idx) => { d += (idx === 0 ? 'M' : 'L') + `${x(s.start + pt.dt).toFixed(2)},${y(pt.T).toFixed(2)} `; });
+      out += `<path d="${d}" fill="none" stroke="${COLORS[s.type]}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else {
+      out += `<line x1="${x(s.start)}" y1="${y(s.Tstart)}" x2="${x(s.end)}" y2="${y(s.Tend)}" stroke="${COLORS[s.type]}" stroke-width="4.5" stroke-linecap="round"/>`;
+    }
   });
 
   // White boundary markers
-  activeSteps.forEach((s, i) => {
+  steps.forEach((s, i) => {
+    if (s.dur === 0 && s.id !== 'cool') return;
     if (i === 0) {
       out += `<circle cx="${x(s.start)}" cy="${y(s.Tstart)}" r="5.5" fill="#ffffff" stroke="${COLORS[s.type]}" stroke-width="2.5"/>`;
     }
@@ -1581,33 +1644,45 @@ function renderOperationTables(steps, p) {
     <div class="hold-box">300℃一定区間 (${p.Tdep}℃・計${hold300Dur}分)<strong>${fmtIHtml(Id)}</strong></div>
   `;
 
-  const ramps = steps.filter(s => s.dur > 0 && s.Tstart !== s.Tend);
+  const ramps = steps.filter(s => s.Tstart !== s.Tend);
   $('rampTables').innerHTML = ramps.map(s => {
-    const times = [];
-    for (let t = 0; t < s.dur; t += opStep) times.push(t);
-    if (times[times.length - 1] !== s.dur) times.push(s.dur);
-
-    const rows = times.map(dt => {
-      const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
-      const I = calcI(T, p.a, p.b);
-      return `
+    let rows = '';
+    const pts = getStepTablePoints(s, p);
+    if (pts) {
+      rows = pts.map(pt => `
         <tr>
-          <td>${dt}分</td>
-          <td>${(s.start + dt).toFixed(1)}分</td>
-          <td>${T.toFixed(1)}℃</td>
-          <td>${fmtIHtml(I)}</td>
+          <td>${pt.dt.toFixed(0)}分</td>
+          <td>${(s.start + pt.dt).toFixed(0)}分</td>
+          <td>${pt.T.toFixed(0)}℃</td>
+          <td>${fmtIHtml(pt.I)}</td>
         </tr>
+      `).join('');
+    } else if (s.dur === 0) {
+      rows = `
+        <tr><td>0分</td><td>${s.start.toFixed(0)}分</td><td>${s.Tstart.toFixed(0)}℃ → ${s.Tend.toFixed(0)}℃</td><td>${fmtIHtml(calcI(s.Tstart, p.a, p.b))} → ${fmtIHtml(calcI(s.Tend, p.a, p.b))}（一括降温）</td></tr>
       `;
-    }).join('');
+    } else {
+      const times = [];
+      for (let t = 0; t < s.dur; t += opStep) times.push(t);
+      if (times[times.length - 1] !== s.dur) times.push(s.dur);
+      rows = times.map(dt => {
+        const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
+        const I = calcI(T, p.a, p.b);
+        return `<tr><td>${dt}分</td><td>${(s.start + dt).toFixed(1)}分</td><td>${T.toFixed(1)}℃</td><td>${fmtIHtml(I)}</td></tr>`;
+      }).join('');
+    }
+    const metaTxt = s.dur === 0
+      ? `一度に電流を ${calcI(s.Tend, p.a, p.b).toFixed(3)} A へ下げます（通算 ${s.start}分）`
+      : `アナログ電源ステップ（0.025 A 最小単位 · 通算 ${s.start}〜${s.end}分）`;
 
     return `
       <div class="sched-section">
         <div class="sched-title">${s.name}：${s.Tstart}℃ → ${s.Tend}℃</div>
-        <div class="sched-meta">温度変化速度：${s.rate > 0 ? '+' : ''}${s.rate.toFixed(2)} ℃/分（通算 ${s.start}〜${s.end}分）</div>
+        <div class="sched-meta">${metaTxt}</div>
         <div class="table-scroll">
           <table>
             <thead>
-              <tr><th>工程内時間</th><th>通算時刻</th><th>設定温度</th><th>設定電流値 (カッコ内は小数第3位四捨五入)</th></tr>
+              <tr><th>工程内時間</th><th>通算時刻</th><th>到達温度</th><th>設定電流値 (0.025 A 刻み)</th></tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
@@ -1644,7 +1719,7 @@ function updateAll() {
   $('v_hold1').textContent = `${p.t_hold1}分`;
   $('v_heat2').textContent = `${p.t_heat2}分`;
   $('v_hold2').textContent = `${p.t_hold2}分`;
-  $('v_cool').textContent = `${p.t_cool}分`;
+  $('v_cool').textContent = p.t_cool === 0 ? '0分(一括)' : `${p.t_cool}分`;
   $('v_stab').textContent = `${p.t_stab}分`;
   $('v_exhaust').textContent = p.h2On ? `${p.t_exhaust}分` : `0分 (なし)`;
   $('v_cell').textContent = `${p.t_cell}分`;
@@ -1727,18 +1802,18 @@ $('stepButtons').addEventListener('click', e => {
 });
 
 $('resetCurrentBtn').addEventListener('click', () => {
-  $('t_heat1').value = 15; $('t_hold1').value = 30; $('t_heat2').value = 20; $('t_hold2').value = 20;
-  $('t_h2extra').value = 0; $('t_cool').value = 15; $('t_stab').value = 30; $('t_exhaust').value = 10;
+  $('t_heat1').value = 16; $('t_hold1').value = 30; $('t_heat2').value = 20; $('t_hold2').value = 20;
+  $('t_h2extra').value = 0; $('t_cool').value = 0; $('t_stab').value = 30; $('t_exhaust').value = 10;
   $('t_cell').value = 60; $('t_dep').value = 120;
-  $('h2_mode').value = 'on'; $('h2_start').value = 65; $('h2_end').value = 130;
-  $('cal_a').value = 638; $('cal_b').value = 130.55;
-  $('T0').value = 25; $('T1').value = 450; $('T2').value = 600; $('Tdep').value = 300; $('Tcell').value = 530;
+  $('h2_mode').value = 'on'; $('h2_start').value = 66; $('h2_end').value = 116;
+  $('cal_a').value = 640; $('cal_b').value = 135;
+  $('T0').value = 142; $('T1').value = 452; $('T2').value = 640; $('Tdep').value = 300; $('Tcell').value = 530;
   updateAll();
 });
 
 $('resetBasicBtn').addEventListener('click', () => {
-  $('t_heat1').value = 15; $('t_hold1').value = 30; $('t_heat2').value = 20; $('t_hold2').value = 20;
-  $('t_h2extra').value = 0; $('t_cool').value = 15; $('t_stab').value = 0; $('t_exhaust').value = 0;
+  $('t_heat1').value = 16; $('t_hold1').value = 30; $('t_heat2').value = 20; $('t_hold2').value = 20;
+  $('t_h2extra').value = 0; $('t_cool').value = 0; $('t_stab').value = 0; $('t_exhaust').value = 0;
   $('t_cell').value = 0; $('t_dep').value = 60;
   $('h2_mode').value = 'off';
   updateAll();
@@ -1851,13 +1926,26 @@ function speakJa(text) {
 
 function buildTimelineEvents(steps, p) {
   const events = [];
-  steps.filter(s => s.dur > 0).forEach(s => {
-    events.push({ tSec: s.start * 60, kind: 'step', label: `${s.name} 開始`, speech: `${s.name}を開始してください。設定電流は ${calcI(s.Tstart, p.a, p.b).toFixed(2)} アンペアです。` });
-    if (s.Tstart !== s.Tend) {
+  steps.forEach(s => {
+    if (s.id === 'cool' && s.dur === 0) {
+      const Iend = calcI(s.Tend, p.a, p.b);
+      events.push({ tSec: s.start * 60, kind: 'step', label: `一括降温 → ${Iend.toFixed(3)} A`, speech: `降温です。電流を一度に ${Iend.toFixed(3)} アンペアまで下げてください。` });
+      return;
+    }
+    if (s.dur <= 0) return;
+    const pts = getStepTablePoints(s, p);
+    const startI = pts ? pts[0].I : calcI(s.Tstart, p.a, p.b);
+    events.push({ tSec: s.start * 60, kind: 'step', label: `${s.name} 開始`, speech: `${s.name}を開始してください。設定電流は ${startI.toFixed(3)} アンペアです。` });
+    if (pts) {
+      for (let i = 1; i < pts.length - 1; i++) {
+        const pt = pts[i];
+        events.push({ tSec: (s.start + pt.dt) * 60, kind: 'curr', label: `電流変更 → ${pt.I.toFixed(3)} A`, speech: `電流を ${pt.I.toFixed(3)} アンペアに変更してください。` });
+      }
+    } else if (s.Tstart !== s.Tend) {
       for (let dt = opStep; dt < s.dur; dt += opStep) {
         const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
         const I = calcI(T, p.a, p.b);
-        events.push({ tSec: (s.start + dt) * 60, kind: 'curr', label: `電流変更 → ${I.toFixed(4)} A (${I.toFixed(2)} A)`, speech: `電流を ${I.toFixed(2)} アンペアに変更してください。` });
+        events.push({ tSec: (s.start + dt) * 60, kind: 'curr', label: `電流変更 → ${I.toFixed(3)} A`, speech: `電流を ${I.toFixed(3)} アンペアに変更してください。` });
       }
     }
   });
@@ -1872,15 +1960,25 @@ function buildTimelineEvents(steps, p) {
 
 function getDiscreteCurrentState(tMin, steps, p) {
   const pts = [];
-  steps.filter(s => s.dur > 0).forEach(s => {
-    pts.push({ tMin: s.start, I: calcI(s.Tstart, p.a, p.b), stepName: s.name });
-    if (s.Tstart !== s.Tend) {
-      for (let dt = opStep; dt < s.dur; dt += opStep) {
-        const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
-        pts.push({ tMin: s.start + dt, I: calcI(T, p.a, p.b), stepName: s.name });
-      }
+  steps.forEach(s => {
+    if (s.id === 'cool' && s.dur === 0) {
+      pts.push({ tMin: s.start, I: calcI(s.Tend, p.a, p.b), T: s.Tend, stepName: s.name });
+      return;
     }
-    pts.push({ tMin: s.end, I: calcI(s.Tend, p.a, p.b), stepName: s.name });
+    if (s.dur <= 0) return;
+    const tbl = getStepTablePoints(s, p);
+    if (tbl) {
+      tbl.forEach(pt => pts.push({ tMin: s.start + pt.dt, I: pt.I, T: pt.T, stepName: s.name }));
+    } else {
+      pts.push({ tMin: s.start, I: calcI(s.Tstart, p.a, p.b), T: s.Tstart, stepName: s.name });
+      if (s.Tstart !== s.Tend) {
+        for (let dt = opStep; dt < s.dur; dt += opStep) {
+          const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
+          pts.push({ tMin: s.start + dt, I: calcI(T, p.a, p.b), T, stepName: s.name });
+        }
+      }
+      pts.push({ tMin: s.end, I: calcI(s.Tend, p.a, p.b), T: s.Tend, stepName: s.name });
+    }
   });
   pts.sort((a, b) => a.tMin - b.tMin);
   const uniq = [];
@@ -1896,9 +1994,7 @@ function getDiscreteCurrentState(tMin, steps, p) {
     if (uniq[i].tMin <= tMin + 1e-6) currentSet = uniq[i];
     else break;
   }
-  // Next step where rounded 0.01 A value actually changes (avoids false alert on 0.01 A -> 0.01 A)
-  const currRounded = Math.round(currentSet.I * 100);
-  const nextSet = uniq.find(pt => pt.tMin > tMin + 1e-6 && Math.round(pt.I * 100) !== currRounded) || null;
+  const nextSet = uniq.find(pt => pt.tMin > tMin + 1e-6 && Math.abs(pt.I - currentSet.I) > 1e-4) || null;
   return { currentSet, nextSet };
 }
 
@@ -1932,9 +2028,9 @@ function syncTimerUI(fromParamChange = false) {
   $('tmTemp').textContent = `${st.T.toFixed(1)} ℃`;
   $('tmRate').textContent = `${st.step.rate > 0 ? '+' : ''}${st.step.rate.toFixed(2)} ℃/min`;
 
-  // Current fixed target current (2-digit hero + 4-digit exact)
-  $('tmCurr').textContent = `${currentSet.I.toFixed(2)} A`;
-  $('tmCurrExact').textContent = `理論値 ${currentSet.I.toFixed(4)} A`;
+  // Current fixed target current (analog 0.025 A step -> 3 decimals)
+  $('tmCurr').textContent = `${currentSet.I.toFixed(3)} A`;
+  $('tmCurrExact').textContent = `到達目標 ${currentSet.T.toFixed(0)} ℃ · アナログ電源`;
   $('tmStepCurrHint').textContent = `${fmtClock24(baseMs + currentSet.tMin * 60000, false)}〜固定`;
 
   // Timeline events (used for both next operation fallback & inline milestone)
@@ -1951,19 +2047,19 @@ function syncTimerUI(fromParamChange = false) {
     cdEl.textContent = fmtMS(remainArmSec);
     cdEl.classList.toggle('urgent', remainArmSec <= 10);
     nextCurrEl.style.fontSize = 'clamp(1.25rem, 1.9vw, 1.65rem)';
-    nextCurrEl.textContent = `→ 開始 (${currentSet.I.toFixed(2)} A)`;
+    nextCurrEl.textContent = `→ 開始 (${currentSet.I.toFixed(3)} A)`;
     $('tmNextAt').textContent = `${fmtClock24(tmArmedTargetMs, true)} に開始`;
     $('tmNextCurrSub').textContent = 'もう一度押すと待機を解除できます';
     $('tmStartBtn').textContent = `⏳ 待機中 (${remainArmSec}秒)`;
   } else if (nextSet) {
     const remainToNext = Math.max(0, Math.round(nextSet.tMin * 60) - elapsedIntSec);
-    $('tmNextLabel').textContent = '次のセット電流まで';
+    $('tmNextLabel').textContent = nextSet.I < currentSet.I ? '一括降温まで' : '次のセット電流まで';
     cdEl.textContent = fmtMS(remainToNext);
     cdEl.classList.toggle('urgent', remainToNext <= 30 && remainToNext > 0);
     nextCurrEl.style.fontSize = '';
-    nextCurrEl.textContent = `→ ${nextSet.I.toFixed(2)} A`;
+    nextCurrEl.textContent = `→ ${nextSet.I.toFixed(3)} A`;
     $('tmNextAt').textContent = `${fmtClock24(baseMs + nextSet.tMin * 60000, false)} に変更`;
-    $('tmNextCurrSub').textContent = `理論値 ${nextSet.I.toFixed(4)} A`;
+    $('tmNextCurrSub').textContent = `到達目標 ${nextSet.T.toFixed(0)} ℃`;
   } else if (nextSpecial) {
     const remainOp = Math.max(0, Math.round(nextSpecial.tSec) - elapsedIntSec);
     $('tmNextLabel').textContent = '次の操作まで';
@@ -1972,7 +2068,7 @@ function syncTimerUI(fromParamChange = false) {
     nextCurrEl.style.fontSize = 'clamp(1.25rem, 1.9vw, 1.65rem)';
     nextCurrEl.textContent = `→ ${nextSpecial.label.replace(/ \(.*\)/, '').replace(/ 開始$/, '')}`;
     $('tmNextAt').textContent = `${fmtClock24(baseMs + nextSpecial.tSec * 1000, false)} に実行`;
-    $('tmNextCurrSub').textContent = `電流 ${currentSet.I.toFixed(2)} A を維持`;
+    $('tmNextCurrSub').textContent = `電流 ${currentSet.I.toFixed(3)} A を維持`;
   } else {
     $('tmNextLabel').textContent = '全工程完了';
     cdEl.textContent = '完了';
@@ -2065,12 +2161,27 @@ function renderLiveCurrTable(steps, p, baseMs = getBaseWallMs()) {
   const tbody = $('liveCurrTbody');
   if (!tbody) return;
   const pts = [];
-  steps.filter(s => s.dur > 0).forEach(s => {
-    pts.push({ tMin: s.start, T: s.Tstart, I: calcI(s.Tstart, p.a, p.b), stepName: s.short, type: s.type });
-    if (s.Tstart !== s.Tend) {
-      for (let dt = opStep; dt < s.dur; dt += opStep) {
-        const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
-        pts.push({ tMin: s.start + dt, T, I: calcI(T, p.a, p.b), stepName: s.short, type: s.type });
+  steps.forEach(s => {
+    if (s.id === 'cool' && s.dur === 0) {
+      pts.push({ tMin: s.start, T: s.Tend, I: calcI(s.Tend, p.a, p.b), stepName: '一括降温', type: s.type });
+      return;
+    }
+    if (s.dur <= 0) return;
+    const tbl = getStepTablePoints(s, p);
+    if (tbl) {
+      tbl.forEach((pt, idx) => {
+        if (idx === tbl.length - 1) return; // end point is shown as next hold step start
+        pts.push({ tMin: s.start + pt.dt, T: pt.T, I: pt.I, stepName: s.short, type: s.type });
+      });
+    } else {
+      // Skip redundant stab start row if instant cooling already inserted at exact same timestamp
+      if (s.id === 'stab' && pts.length && Math.abs(pts[pts.length - 1].tMin - s.start) < 1e-6) return;
+      pts.push({ tMin: s.start, T: s.Tstart, I: calcI(s.Tstart, p.a, p.b), stepName: s.short, type: s.type });
+      if (s.Tstart !== s.Tend) {
+        for (let dt = opStep; dt < s.dur; dt += opStep) {
+          const T = s.Tstart + (s.Tend - s.Tstart) * (dt / s.dur);
+          pts.push({ tMin: s.start + dt, T, I: calcI(T, p.a, p.b), stepName: s.short, type: s.type });
+        }
       }
     }
   });
@@ -2082,7 +2193,7 @@ function renderLiveCurrTable(steps, p, baseMs = getBaseWallMs()) {
       <td style="font-weight:700;">${fmtClock24(baseMs + pt.tMin * 60000, false)}</td>
       <td><span class="dot" style="background:${COLORS[pt.type]};margin-right:5px;"></span>${pt.stepName}</td>
       <td>${pt.T.toFixed(0)}℃</td>
-      <td><span class="live-curr-2">${pt.I.toFixed(2)} A</span><span class="live-curr-4">(${pt.I.toFixed(4)})</span></td>
+      <td><span class="live-curr-2">${pt.I.toFixed(3)} A</span></td>
     </tr>
   `).join('');
 }
