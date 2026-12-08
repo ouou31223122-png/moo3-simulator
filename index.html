@@ -730,6 +730,133 @@
     font-size: 0.84rem;
   }
   .log-bar input.memo { width: 170px; flex: 1; min-width: 120px; }
+
+  /* Tab 3: K-cell Heating Navigator */
+  .kc-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
+  }
+  .kc-kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .kc-kpi.rec {
+    border: 1.5px solid var(--c-cell);
+    background: linear-gradient(180deg, rgba(236,72,153,0.12) 0%, var(--surface) 70%);
+  }
+  .kc-big {
+    font-size: clamp(1.45rem, 2.3vw, 2.05rem);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    margin-top: 4px;
+  }
+  .kc-big sup {
+    font-size: 0.58em;
+    vertical-align: super;
+  }
+  .kc-rec-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: clamp(1.25rem, 2.0vw, 1.72rem);
+  }
+  .kc-rec-sep {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 0.85em;
+  }
+  .kc-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .kc-prog-bar {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .kc-prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--c-heat), var(--c-cell));
+    border-radius: 999px;
+    transition: width 0.25s;
+  }
+  .kc-vac-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s;
+  }
+  .kc-input-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .kc-settings-drawer {
+    display: none;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+  }
+  .kc-settings-drawer.open { display: flex; }
+  .kc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .kc-field label {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+  .kc-field input, .kc-field select {
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .kc-settings-drawer .kc-field input {
+    background: var(--surface);
+  }
+  .kc-now-btn {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .kc-advice-box {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border-left: 4px solid var(--c-cell);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+  .kc-del-btn {
+    padding: 2px 7px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    color: var(--text-muted);
+  }
   @media print {
     body { background: #fff !important; color: #000 !important; padding: 0; }
     .header-actions, .btn-bar, details.advanced, .no-print, .timer-card { display: none !important; }
@@ -754,6 +881,7 @@
   <nav class="main-tabs no-print" id="mainTabs">
     <button data-tab="tabSim" class="active">📊 条件設定・シミュレーション</button>
     <button data-tab="tabTimer">⏱ 実験タイマー（ライブ実行） <span class="tab-badge" id="tabTimerBadge">00:00:00</span></button>
+    <button data-tab="tabKcell">🔥 K-cell昇温ナビ（真空度連動）</button>
   </nav>
 
   <!-- TAB 1: Simulation -->
@@ -1111,6 +1239,145 @@
       </div>
     </section>
   </div><!-- /#tabTimer -->
+
+  <!-- TAB 3: K-cell Heating Navigator -->
+  <div id="tabKcell" class="tab-panel">
+    <!-- Target & Limit Settings + Live Record Entry -->
+    <section class="card" style="padding:14px 18px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <div class="card-title">🔥 K-cell 昇温進捗・最適SP/出力ナビゲーター</div>
+          <div class="card-desc">真空度上限を守りながら、目標温度までの到達予想時刻と次に設定すべき最適SP・出力をリアルタイム提案します。</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="kcSettingsBtn">⚙ 目標・上限設定</button>
+          <button id="kcLoadSampleBtn">今回実測データ(37点)を読込</button>
+          <button id="kcClearBtn">新規記録(クリア)</button>
+          <button id="kcCsvBtn">CSV出力</button>
+        </div>
+      </div>
+      <div class="kc-settings-drawer" id="kcSettingsDrawer">
+        <div class="kc-field">
+          <label>目標温度 (℃)</label>
+          <input type="number" id="kcTargetT" value="530" step="5" style="width:95px;">
+        </div>
+        <div class="kc-field">
+          <label>前回最高温度・既達ライン (℃)</label>
+          <input type="number" id="kcPrevMaxT" value="400" step="5" style="width:115px;">
+        </div>
+        <div class="kc-field">
+          <label>真空度上限 (Pa)</label>
+          <input type="text" id="kcVacLimit" value="5.0e-6" style="width:105px;">
+        </div>
+        <div class="kc-field">
+          <label>安全目標ライン (Pa)</label>
+          <input type="text" id="kcVacSafe" value="3.8e-6" style="width:105px;">
+        </div>
+      </div>
+      <div class="kc-input-grid">
+        <div class="kc-field">
+          <label>時刻 (HH:MM)</label>
+          <div style="display:flex;gap:4px;">
+            <input type="time" id="kcInTime" style="width:108px;">
+            <button type="button" class="kc-now-btn" id="kcNowBtn" title="現在時刻をセット">今</button>
+          </div>
+        </div>
+        <div class="kc-field">
+          <label>真空度 (Pa)</label>
+          <div style="display:flex;gap:4px;">
+            <input type="number" id="kcInVacVal" step="0.1" placeholder="2.8" style="width:76px;">
+            <select id="kcInVacExp" style="width:78px;">
+              <option value="-7">×10⁻⁷</option>
+              <option value="-6" selected>×10⁻⁶</option>
+              <option value="-5">×10⁻⁵</option>
+            </select>
+          </div>
+        </div>
+        <div class="kc-field">
+          <label>K-cell温度 (℃)</label>
+          <input type="number" id="kcInTemp" step="1" placeholder="380" style="width:92px;">
+        </div>
+        <div class="kc-field">
+          <label>SP (℃)</label>
+          <input type="number" id="kcInSp" step="5" placeholder="390" style="width:84px;">
+        </div>
+        <div class="kc-field">
+          <label>出力 (%)</label>
+          <input type="number" id="kcInOut" step="1" placeholder="60" style="width:76px;">
+        </div>
+        <button class="primary" id="kcAddBtn" style="padding:8px 18px;font-weight:700;">＋ 記録追加</button>
+      </div>
+    </section>
+
+    <!-- KPI & Optimal SP/Output Recommendation -->
+    <section class="kc-kpi-grid">
+      <div class="kc-kpi">
+        <div class="kpi-label">現在温度 / 目標進捗</div>
+        <div class="kc-big" id="kcKpiTemp">373 ℃ <span style="font-size:0.95rem;color:var(--text-muted);">/ 530 ℃</span></div>
+        <div class="kc-prog-bar"><div class="kc-prog-fill" id="kcProgFill" style="width:52%;"></div></div>
+        <div class="kc-sub" id="kcKpiTempSub">残り 157 ℃ (進捗 52.4%)</div>
+      </div>
+      <div class="kc-kpi">
+        <div class="kpi-label">目標到達 予想時刻（現状ペース）</div>
+        <div class="kc-big" id="kcKpiEta">--:--</div>
+        <div class="kc-sub" id="kcKpiEtaSub">全体平均 / 直近ペース算出中</div>
+      </div>
+      <div class="kc-kpi">
+        <div class="kpi-label" id="kcKpiVacLabel">真空度マージン（上限 5.0×10⁻⁶ Pa）</div>
+        <div class="kc-big" id="kcKpiVac">2.6×10<sup>-6</sup> Pa</div>
+        <div class="kc-prog-bar"><div class="kc-vac-fill" id="kcVacFill" style="width:52%;background:#22c55e;"></div></div>
+        <div class="kc-sub" id="kcKpiVacSub">上限の 52%（余裕あり）</div>
+      </div>
+      <div class="kc-kpi rec">
+        <div class="kpi-label" style="color:#f472b6;font-weight:700;">★ 推奨 最適 SP / 出力</div>
+        <div class="kc-big kc-rec-row" id="kcKpiRec" style="color:#f472b6;"><span>SP 390℃</span><span class="kc-rec-sep">/</span><span>出力 60%</span></div>
+        <div class="kc-sub" id="kcKpiRecSub">最適ペース到達予想: --:--</div>
+      </div>
+    </section>
+
+    <!-- Optimal Strategy Advice -->
+    <section class="card" style="padding:12px 18px;">
+      <div class="kc-advice-box" id="kcAdviceBox" style="margin-top:0;"></div>
+    </section>
+
+    <!-- Dual-Axis Progress & Forecast Chart -->
+    <section class="card">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div>
+          <div class="card-title">K-cell温度・SP・真空度 推移＆到達予測グラフ</div>
+          <div class="card-desc">左軸：K-cell温度（マゼンタ実線）・SP（白破線）・予測線 ／ 右軸（対数）：真空度（シアン）・上限 5.0×10⁻⁶ Pa（赤破線）</div>
+        </div>
+        <button class="no-print" onclick="exportSvgPng('kcellChart', 'kcell_heating_progress.png')">PNG保存</button>
+      </div>
+      <div class="chart-wrap">
+        <svg id="kcellChart" class="chart" viewBox="0 0 980 410"></svg>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-line" style="background:#ec4899;"></span>K-cell温度 (℃)</div>
+        <div class="legend-item"><span class="legend-line" style="background:#94a3b8;height:2px;"></span>SP (℃)</div>
+        <div class="legend-item"><span class="legend-line" style="background:#f97316;height:3px;"></span>現状ペース予測</div>
+        <div class="legend-item"><span class="legend-line" style="background:#22c55e;height:3px;"></span>最適制御ペース予測</div>
+        <div class="legend-item"><span class="legend-line" style="background:#06b6d4;"></span>真空度 (Pa・右軸)</div>
+        <div class="legend-item"><span class="legend-line" style="background:#ef4444;height:2px;"></span>真空度上限</div>
+      </div>
+    </section>
+
+    <!-- Recorded Data Table -->
+    <section class="card">
+      <div class="card-header" style="margin-bottom:8px;">
+        <div class="card-title">K-cell 昇温実測ログ一覧</div>
+        <div class="card-desc" id="kcCountLabel">37件記録（ブラウザに自動保存）</div>
+      </div>
+      <div class="table-scroll" style="max-height:340px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr><th>時刻</th><th>経過</th><th>真空度 (Pa)</th><th>K-cell温度</th><th>SP</th><th>出力</th><th>昇温速度</th><th>操作</th></tr>
+          </thead>
+          <tbody id="kcTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div><!-- /#tabKcell -->
 </div>
 
 <div class="tooltip" id="tooltip"></div>
@@ -2453,9 +2720,635 @@ $('mainTabs').addEventListener('click', e => {
   btn.classList.add('active');
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   $(target).classList.add('active');
-  document.body.classList.toggle('timer-mode', target === 'tabTimer');
-  syncTimerUI(true);
+  document.body.classList.toggle('timer-mode', target === 'tabTimer' || target === 'tabKcell');
+  if (target === 'tabTimer') syncTimerUI(true);
+  if (target === 'tabKcell') renderKcellAll();
 });
+
+// ====== TAB 3: K-cell Heating Navigator Engine ======
+const DEFAULT_KCELL_LOGS = [
+  { time: '15:15', vac: 1.4e-7, temp: 200, sp: 250, out: 55 },
+  { time: '15:23', vac: 4.7e-6, temp: 247, sp: 240, out: 55 },
+  { time: '15:28', vac: 1.5e-6, temp: 240, sp: 250, out: 55 },
+  { time: '15:32', vac: 2.3e-6, temp: 250, sp: 250, out: 50 },
+  { time: '15:37', vac: 1.5e-6, temp: 250, sp: 275, out: 50 },
+  { time: '15:42', vac: 2.6e-6, temp: 260, sp: 275, out: 50 },
+  { time: '15:47', vac: 4.3e-6, temp: 273, sp: 275, out: 50 },
+  { time: '15:50', vac: 4.0e-6, temp: 275, sp: 275, out: 50 },
+  { time: '16:00', vac: 2.2e-6, temp: 275, sp: 280, out: 50 },
+  { time: '16:10', vac: 2.1e-6, temp: 280, sp: 285, out: 50 },
+  { time: '16:14', vac: 2.5e-6, temp: 285, sp: 285, out: 50 },
+  { time: '16:15', vac: 2.4e-6, temp: 285, sp: 300, out: 50 },
+  { time: '16:20', vac: 2.9e-6, temp: 291, sp: 300, out: 50 },
+  { time: '16:25', vac: 3.5e-6, temp: 297, sp: 300, out: 50 },
+  { time: '16:30', vac: 3.5e-6, temp: 300, sp: 300, out: 50 },
+  { time: '16:35', vac: 2.9e-6, temp: 300, sp: 300, out: 50 },
+  { time: '16:40', vac: 2.4e-6, temp: 300, sp: 320, out: 55 },
+  { time: '16:46', vac: 4.4e-6, temp: 311, sp: 320, out: 50 },
+  { time: '16:47', vac: 4.5e-6, temp: 311, sp: 310, out: 50 },
+  { time: '16:52', vac: 3.2e-6, temp: 309, sp: 320, out: 50 },
+  { time: '17:00', vac: 3.0e-6, temp: 313, sp: 320, out: 50 },
+  { time: '17:05', vac: 2.8e-6, temp: 315, sp: 320, out: 50 },
+  { time: '17:10', vac: 2.7e-6, temp: 316, sp: 320, out: 55 },
+  { time: '17:15', vac: 3.4e-6, temp: 321, sp: 320, out: 55 },
+  { time: '17:20', vac: 2.8e-6, temp: 320, sp: 320, out: 55 },
+  { time: '17:25', vac: 2.5e-6, temp: 320, sp: 340, out: 50 },
+  { time: '17:30', vac: 2.6e-6, temp: 322, sp: 340, out: 55 },
+  { time: '17:35', vac: 3.6e-6, temp: 329, sp: 340, out: 55 },
+  { time: '17:40', vac: 4.7e-6, temp: 336, sp: 340, out: 55 },
+  { time: '18:00', vac: 3.2e-6, temp: 340, sp: 340, out: 55 },
+  { time: '18:10', vac: 2.7e-6, temp: 340, sp: 360, out: 55 },
+  { time: '18:20', vac: 3.9e-6, temp: 351, sp: 360, out: 55 },
+  { time: '18:30', vac: 4.2e-6, temp: 357, sp: 360, out: 55 },
+  { time: '18:53', vac: 2.9e-6, temp: 360, sp: 380, out: 55 },
+  { time: '19:00', vac: 2.8e-6, temp: 361, sp: 380, out: 60 },
+  { time: '19:05', vac: 4.6e-6, temp: 373, sp: 380, out: 55 },
+  { time: '19:28', vac: 2.6e-6, temp: 373, sp: 380, out: 60 }
+];
+
+const KC_STORAGE_KEY = 'moo3_kcell_logs_v1';
+let kcLogs = (() => {
+  try {
+    const saved = localStorage.getItem(KC_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  return DEFAULT_KCELL_LOGS.map(r => ({ ...r }));
+})();
+
+function saveKcLogs() {
+  try { localStorage.setItem(KC_STORAGE_KEY, JSON.stringify(kcLogs)); } catch (e) {}
+}
+
+function parseHHMM(str) {
+  const [h, m] = (str || '00:00').split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function fmtMinToHHMM(totalMin) {
+  const norm = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+  const h = Math.floor(norm / 60);
+  const m = norm % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+const SUP_MAP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function toSup(num) {
+  return String(num).split('').map(c => SUP_MAP[c] || c).join('');
+}
+
+function fmtSci(v) {
+  if (!v || v <= 0) return '-';
+  const exp = Math.floor(Math.log10(v));
+  const mant = v / Math.pow(10, exp);
+  return `${mant.toFixed(1)}×10${toSup(exp)}`;
+}
+
+function fmtSciHtml(v) {
+  if (!v || v <= 0) return '-';
+  const exp = Math.floor(Math.log10(v));
+  const mant = v / Math.pow(10, exp);
+  return `${mant.toFixed(1)}×10<sup>${exp}</sup>`;
+}
+
+function fmtDurJp(min) {
+  if (!isFinite(min) || min <= 0) return '0分';
+  const h = Math.floor(min / 60);
+  const m = Math.round(min % 60);
+  return h > 0 ? `${h}時間${m}分` : `${m}分`;
+}
+
+function computeKcSeries() {
+  if (!kcLogs.length) return [];
+  const base = parseHHMM(kcLogs[0].time);
+  let dayOffset = 0;
+  let prevRaw = base;
+  return kcLogs.map((r, i) => {
+    const raw = parseHHMM(r.time);
+    if (i > 0 && raw < prevRaw - 720) dayOffset += 1440;
+    prevRaw = raw;
+    const absMin = raw + dayOffset;
+    return { ...r, idx: i, absMin, elMin: absMin - base };
+  });
+}
+
+function estimateOptimalControl(series, targetT, vacLimit, vacSafe, prevMaxT) {
+  if (!series.length) {
+    return { recSp: 250, recOut: 55, optRate: 1.15, phase: 'idle', status: 'データ待機中', reason: '実測データを1件以上入力すると、既達ラインを考慮した最適なSP・出力と2段階到達予想時刻を算出します。' };
+  }
+  const last = series[series.length - 1];
+  const prev = series.length >= 2 ? series[series.length - 2] : null;
+  const dtPrev = prev ? Math.max(1, last.absMin - prev.absMin) : 0;
+  const dTdt = prev ? (last.temp - prev.temp) / dtPrev : 0;
+  const dP = prev ? (last.vac - prev.vac) : 0;
+
+  // Empirical steady-state output model from this apparatus:
+  // ~50% -> ~315°C, ~55% -> ~373°C, ~58% -> ~400°C, ~68% -> ~530°C (approx +11.5°C per +1% output)
+  const minOutForTemp = Math.round(50 + Math.max(0, last.temp - 315) / 11.5);
+  const targetSteadyOut = Math.round(50 + Math.max(0, targetT - 315) / 11.5);
+  const boundarySteadyOut = Math.round(50 + Math.max(0, prevMaxT - 315) / 11.5);
+
+  let recOut = last.out;
+  let recSp = last.sp;
+  let status = '';
+  let reason = '';
+  let phase = 'unbaked';
+
+  const vacRatio = last.vac / vacLimit;
+  const justRaisedOut = prev && last.out > prev.out;
+  const cautionLine = Math.min(vacLimit * 0.84, 4.2e-6);
+  const approachMargin = 20;
+  const inBakedZone = prevMaxT > 0 && last.temp < (prevMaxT - approachMargin);
+  const inApproachZone = prevMaxT > 0 && last.temp >= (prevMaxT - approachMargin) && last.temp < prevMaxT;
+
+  if (last.temp >= targetT) {
+    phase = 'done';
+    recSp = targetT;
+    recOut = Math.max(minOutForTemp, last.out - 2);
+    status = '✅ 目標温度に到達済み';
+    reason = `SPを ${targetT}℃ に固定し、出力 ${recOut}% 前後で安定保持してください。`;
+  } else if (vacRatio >= 0.88) {
+    // Danger zone (>= 4.4e-6 Pa for 5e-6 limit) - highest priority in any phase
+    phase = 'danger';
+    recSp = Math.min(targetT, Math.max(last.temp, last.sp - 10));
+    recOut = Math.max(45, last.out - 5);
+    status = '⚠ 真空度上限接近（一時抑制）';
+    reason = `真空度が上限の ${(vacRatio * 100).toFixed(0)}% に達しています。出力を ${recOut}% へ落とし、${fmtSciHtml(vacSafe)} Pa 以下へ回復するまで数分待機してください。`;
+  } else if (vacRatio >= 0.72) {
+    // Caution zone (3.6e-6 - 4.4e-6 Pa)
+    phase = 'caution';
+    recSp = Math.min(targetT, Math.max(last.sp, Math.ceil((last.temp + 10) / 5) * 5));
+    recOut = dP > 0.5e-6 ? Math.max(48, last.out - 2) : last.out;
+    status = '🟡 真空度注意（緩やか昇温）';
+    reason = `脱ガスが活発な領域です。出力 ${recOut}% を維持（または微減）し、昇温速度 0.8〜1.0 ℃/min 程度で様子を見ながら進めてください。`;
+  } else if (inBakedZone) {
+    // Phase 1: Previously degassed zone (< prevMaxT - 20°C)
+    phase = 'baked';
+    recSp = Math.min(prevMaxT, Math.ceil((last.temp + 30) / 5) * 5);
+    if (justRaisedOut) {
+      recOut = last.out;
+      status = `⚡ 既達ゾーン・出力変更直後（〜${prevMaxT}℃）`;
+      reason = `直前で出力を ${prev.out}% → ${last.out}% へ上げました。既達領域（〜${prevMaxT}℃）のため脱ガスは少なめですが、3〜5分ほど立ち上がりを確認し、真空度に余裕があれば SP ${recSp}℃ 先行で進めてください。`;
+    } else if (vacRatio < 0.45) {
+      recOut = Math.min(targetSteadyOut, Math.max(last.out + 5, minOutForTemp + 6));
+      status = `⚡ 既達・脱ガス済ゾーン（高速昇温モード）`;
+      reason = `前回到達済みの ${prevMaxT}℃ まであと ${(prevMaxT - last.temp).toFixed(0)}℃ あり、真空度も ${fmtSciHtml(last.vac)} Pa と非常に良好です。SPを ${recSp}℃（+30℃先行）・出力 ${recOut}% へ上げて時短昇温できます（${prevMaxT - approachMargin}℃ 到達で自動減速ナビへ切替）。`;
+    } else {
+      recOut = Math.min(targetSteadyOut, Math.max(last.out + 2, minOutForTemp + 3));
+      status = `🟢 既達ゾーン（順調昇温・〜${prevMaxT}℃）`;
+      reason = `前回到達済みの ${prevMaxT}℃ 以下の領域です。真空度を見ながら SP ${recSp}℃・出力 ${recOut}% で効率よく昇温できます（${prevMaxT - approachMargin}℃ 付近から自動で減速モードへ切替）。`;
+    }
+  } else if (inApproachZone) {
+    // Phase 2: Approaching unbaked boundary (prevMaxT - 20°C .. prevMaxT)
+    phase = 'approach';
+    recSp = Math.min(targetT, Math.max(prevMaxT, Math.ceil((last.temp + 10) / 5) * 5));
+    const softOut = Math.min(targetSteadyOut, boundarySteadyOut + 2);
+    if (last.out > softOut + 1 || dTdt > 1.5) {
+      recOut = softOut;
+      status = `🟠 未達境界アプローチ（${prevMaxT}℃ 手前・事前減速）`;
+      reason = `まもなく前回最高温度（${prevMaxT}℃）を超えて新規脱ガス領域に入ります。高速昇温の勢いのまま突入すると熱慣性で真空度スパイクが起きやすいため、<strong>先回りで出力を ${recOut}% へ絞り</strong>、1.0 ℃/min 前後へソフトランディングさせてください。`;
+    } else {
+      recOut = Math.max(last.out, softOut);
+      status = `🟠 未達境界アプローチ（${prevMaxT}℃ 突破準備）`;
+      reason = `前回最高温度（${prevMaxT}℃）の直前です。出力 ${recOut}%・SP ${recSp}℃ でゆっくり境界を越え、${prevMaxT}℃ 以降の脱ガス立ち上がりを確認してください（${fmtSciHtml(cautionLine)} Pa 超なら ${Math.max(48, recOut - 2)}% へ微減）。`;
+    }
+  } else if (justRaisedOut) {
+    // Phase 3 (Unbaked): Just raised output on the latest row
+    phase = 'unbaked';
+    recSp = Math.min(targetT, Math.max(last.sp, Math.ceil((last.temp + 15) / 5) * 5));
+    recOut = last.out;
+    const fallbackOut = Math.max(48, last.out - 2);
+    status = '🟡 未達ゾーン・出力変更直後（応答・脱ガス確認中）';
+    reason = `直前で出力を ${prev.out}% → ${last.out}% に上げたばかりです。さらに上げず <strong>${last.out}% のまま 5〜10分様子見</strong>し、昇温速度と真空度の立ち上がりを確認してください（${fmtSciHtml(cautionLine)} Pa を超える勢いなら ${fallbackOut}% へ微減）。SPは減速防止のため ${recSp}℃ へ先行させておくとスムーズです。`;
+  } else {
+    // Phase 3 (Unbaked, >= prevMaxT): Careful outgassing-limited heating
+    phase = 'unbaked';
+    const stalled = prev && Math.abs(last.temp - prev.temp) <= 1 && dtPrev >= 8 && last.out === prev.out;
+    const nearSp = (last.sp - last.temp) <= 10;
+    recSp = Math.min(targetT, Math.ceil((last.temp + 20) / 5) * 5);
+    const baseOut = Math.max(last.out, minOutForTemp + 2);
+    if (stalled) {
+      recOut = Math.min(targetSteadyOut + 3, Math.max(last.out + 3, minOutForTemp + 3));
+      status = '🟢 未達ゾーン・停滞解消（出力微増）';
+      reason = `${last.out}% 出力のまま ${last.temp}℃ 付近で平衡（頭打ち）になっています。真空度に余裕があるため、出力を +3% 刻み（${recOut}%）へ上げ、SPを ${recSp}℃ に先行させると効率的です（急激な +5% 超の増加は真空度スパイクの原因）。`;
+    } else if (nearSp) {
+      recOut = Math.min(targetSteadyOut + 3, Math.max(last.out, minOutForTemp + 2));
+      status = '🟢 未達ゾーン・真空度良好（SP先行）';
+      reason = `SP到達直前の減速を防ぐため、SPを早めに ${recSp}℃ へ引き上げ、出力 ${recOut}% で 1.0〜1.2 ℃/min の連続昇温を維持してください。`;
+    } else {
+      recOut = Math.min(targetSteadyOut + 3, Math.max(baseOut, last.out + (dTdt < 0.6 ? 2 : 0)));
+      status = '🟢 未達ゾーン・真空度良好（ペース最適化）';
+      reason = `新規脱ガス領域ですが真空度 ${fmtSciHtml(last.vac)} Pa と十分なマージンがあります。出力 ${recOut}%（目標 ${targetT}℃ の目安は約 ${targetSteadyOut}%）・SP ${recSp}℃ で停滞なく昇温できます。`;
+    }
+  }
+  // Optimal achievable rate in unbaked zone under 5e-6 Pa constraint
+  const optRate = 1.15;
+  return { recSp, recOut, optRate, phase, status, reason, targetSteadyOut };
+}
+
+function calcTwoStageForecast(series, targetT, prevMaxT, avgRate, recentRate, optUnbakedRate) {
+  const last = series[series.length - 1];
+  const remainT = Math.max(0, targetT - last.temp);
+  if (remainT <= 0) {
+    return { isTwoStage: false, realDur: 0, optDur: 0, realCrossDur: 0, optCrossDur: 0, stage1Rate: 0, stage2RealRate: 0, stage1OptRate: 0 };
+  }
+  const hasPrevBoundary = prevMaxT > last.temp && prevMaxT < targetT;
+  if (hasPrevBoundary) {
+    const d1 = prevMaxT - last.temp;
+    const d2 = targetT - prevMaxT;
+    // Stage 1 (degassed zone): use measured pace if >=2 points & positive, otherwise empirical fast baseline 2.5 °C/min
+    const measPace = series.length >= 2 ? (recentRate > 0.15 ? recentRate : (avgRate > 0.15 ? avgRate : 0.75)) : 2.5;
+    const stage1Rate = Math.max(0.25, Math.min(5.0, measPace));
+    const stage1OptRate = Math.max(2.6, Math.min(4.0, stage1Rate));
+    // Stage 2 (fresh unbaked zone > prevMaxT): cap realistic pace at 0.75 °C/min so fast stage 1 doesn't cause false optimism
+    const stage2RealRate = Math.min(0.75, Math.max(0.45, avgRate > 0.15 ? avgRate : 0.75));
+    const realCrossDur = d1 / stage1Rate;
+    const optCrossDur = d1 / stage1OptRate;
+    return {
+      isTwoStage: true,
+      realCrossDur,
+      optCrossDur,
+      realDur: realCrossDur + d2 / stage2RealRate,
+      optDur: optCrossDur + d2 / optUnbakedRate,
+      stage1Rate,
+      stage2RealRate,
+      stage1OptRate
+    };
+  }
+  // Already in unbaked zone (>= prevMaxT) or no boundary
+  const unbakedPts = series.filter(r => r.temp >= prevMaxT - 2);
+  let realRate = avgRate > 0.05 ? avgRate : 0.75;
+  if (unbakedPts.length >= 2) {
+    const dtU = unbakedPts[unbakedPts.length - 1].absMin - unbakedPts[0].absMin;
+    if (dtU >= 10) {
+      const rU = (unbakedPts[unbakedPts.length - 1].temp - unbakedPts[0].temp) / dtU;
+      if (rU > 0.05) realRate = rU;
+    }
+  }
+  return {
+    isTwoStage: false,
+    realCrossDur: 0,
+    optCrossDur: 0,
+    realDur: remainT / realRate,
+    optDur: remainT / optUnbakedRate,
+    stage1Rate: realRate,
+    stage2RealRate: realRate,
+    stage1OptRate: optUnbakedRate
+  };
+}
+
+function presetKcInputs(series) {
+  if (!series.length) return;
+  const last = series[series.length - 1];
+  if (!$('kcInSp').value) $('kcInSp').value = last.sp;
+  if (!$('kcInOut').value) $('kcInOut').value = last.out;
+}
+
+function renderKcellAll() {
+  const targetT = parseFloat($('kcTargetT').value) || 530;
+  const prevMaxT = parseFloat($('kcPrevMaxT').value) || 0;
+  const vacLimit = parseFloat($('kcVacLimit').value) || 5.0e-6;
+  const vacSafe = parseFloat($('kcVacSafe').value) || 3.8e-6;
+  const series = computeKcSeries();
+
+  $('kcCountLabel').textContent = `${series.length}件記録（ブラウザに自動保存）`;
+  if ($('kcKpiVacLabel')) $('kcKpiVacLabel').innerHTML = `真空度マージン（上限 ${fmtSciHtml(vacLimit)} Pa）`;
+  if (!series.length) {
+    $('kcKpiTemp').innerHTML = `-- ℃ <span style="font-size:0.95rem;color:var(--text-muted);">/ ${targetT} ℃</span>`;
+    $('kcKpiEta').textContent = '--:--';
+    $('kcKpiEtaSub').textContent = `既達ライン ${prevMaxT}℃ を基準に2段階予測します`;
+    $('kcKpiVac').textContent = '-- Pa';
+    $('kcKpiRec').textContent = 'データなし';
+    $('kcAdviceBox').textContent = '上部の入力欄から現在の時刻・真空度・K-cell温度・SP・出力を記録してください。';
+    $('kcellChart').innerHTML = '';
+    $('kcTbody').innerHTML = '';
+    return;
+  }
+
+  presetKcInputs(series);
+
+  const first = series[0];
+  const last = series[series.length - 1];
+  const startT = first.temp;
+  const remainT = Math.max(0, targetT - last.temp);
+  const pct = targetT > startT ? Math.max(0, Math.min(100, ((last.temp - startT) / (targetT - startT)) * 100)) : 100;
+
+  // Overall average pace & recent pace
+  const totalEl = Math.max(1, last.elMin);
+  const avgRate = series.length >= 2 ? (last.temp - startT) / totalEl : 0;
+  const recentAnchor = [...series].reverse().find(r => (last.absMin - r.absMin) >= 30) || first;
+  const recentEl = Math.max(1, last.absMin - recentAnchor.absMin);
+  const recentRate = series.length >= 2 ? (last.temp - recentAnchor.temp) / recentEl : 0;
+
+  const opt = estimateOptimalControl(series, targetT, vacLimit, vacSafe, prevMaxT);
+  const fc = calcTwoStageForecast(series, targetT, prevMaxT, avgRate, recentRate, opt.optRate);
+
+  // Update KPIs
+  $('kcKpiTemp').innerHTML = `${last.temp} ℃ <span style="font-size:0.95rem;color:var(--text-muted);">/ ${targetT} ℃</span>`;
+  $('kcProgFill').style.width = `${pct.toFixed(1)}%`;
+  const zoneTag = (prevMaxT > 0 && last.temp < prevMaxT) ? `既達ライン(${prevMaxT}℃)まで残${(prevMaxT - last.temp).toFixed(0)}℃` : '未達・新規脱ガス領域';
+  $('kcKpiTempSub').textContent = `残り ${remainT.toFixed(0)} ℃ · 進捗 ${pct.toFixed(1)}% · ${zoneTag}`;
+
+  if (remainT <= 0) {
+    $('kcKpiEta').textContent = '到達済み';
+    $('kcKpiEtaSub').textContent = `目標 ${targetT}℃ に到達しています`;
+  } else {
+    $('kcKpiEta').textContent = isFinite(fc.realDur) ? `${fmtMinToHHMM(last.absMin + fc.realDur)} 頃` : '算出不可';
+    if (fc.isTwoStage) {
+      $('kcKpiEtaSub').innerHTML = `2段階予測（残 ${fmtDurJp(fc.realDur)}）<br>〜${prevMaxT}℃: ${fc.stage1Rate.toFixed(2)} ℃/m → ${prevMaxT}℃〜: ${fc.stage2RealRate.toFixed(2)} ℃/m`;
+    } else {
+      const recTxt = recentRate > 0.05 ? `直近 (${recentRate.toFixed(2)} ℃/m): ${fmtMinToHHMM(last.absMin + remainT / recentRate)}` : '直近停滞中';
+      $('kcKpiEtaSub').innerHTML = `平均 (${avgRate.toFixed(2)} ℃/m): 残 ${fmtDurJp(fc.realDur)}<br>${recTxt}`;
+    }
+  }
+
+  const vacPct = Math.min(100, (last.vac / vacLimit) * 100);
+  const vacColor = vacPct >= 88 ? '#ef4444' : vacPct >= 72 ? '#f59e0b' : '#22c55e';
+  $('kcKpiVac').innerHTML = `${fmtSciHtml(last.vac)} Pa`;
+  $('kcVacFill').style.width = `${vacPct.toFixed(1)}%`;
+  $('kcVacFill').style.background = vacColor;
+  $('kcKpiVacSub').innerHTML = `上限 (${fmtSciHtml(vacLimit)}) の ${vacPct.toFixed(0)}% · ${vacPct >= 88 ? '上限接近！' : vacPct >= 72 ? '注意域' : '余裕あり'}`;
+
+  $('kcKpiRec').innerHTML = `<span>SP ${opt.recSp}℃</span><span class="kc-rec-sep">/</span><span>出力 ${opt.recOut}%</span>`;
+  $('kcKpiRecSub').textContent = remainT > 0
+    ? (fc.isTwoStage
+        ? `最適2段階予想: ${fmtMinToHHMM(last.absMin + fc.optDur)} (残 ${fmtDurJp(fc.optDur)} · ${prevMaxT}℃まで${fmtDurJp(fc.optCrossDur)})`
+        : `最適ペース (${opt.optRate.toFixed(2)} ℃/min) 予想: ${fmtMinToHHMM(last.absMin + fc.optDur)} (残 ${fmtDurJp(fc.optDur)})`)
+    : '目標温度到達済み';
+
+  $('kcAdviceBox').innerHTML = `<strong>${opt.status}</strong><br>${opt.reason}`;
+
+  renderKcellChart(series, targetT, prevMaxT, vacLimit, fc);
+  renderKcellTable(series);
+}
+
+function renderKcellChart(series, targetT, prevMaxT, vacLimit, fc) {
+  const svg = $('kcellChart');
+  const W = 980, H = 410;
+  const pad = { top: 34, right: 98, bottom: 58, left: 66 };
+  const pw = W - pad.left - pad.right;
+  const ph = H - pad.top - pad.bottom;
+
+  const first = series[0], last = series[series.length - 1];
+  const remainT = Math.max(0, targetT - last.temp);
+  const predRealDur = remainT > 0 ? Math.min(480, fc.realDur) : 0;
+  const predOptDur = remainT > 0 ? Math.min(480, fc.optDur) : 0;
+  const totalSpan = Math.max(60, last.elMin + Math.max(predRealDur, predOptDur, 30));
+
+  const yMinT = Math.floor(Math.min(180, first.temp - 20) / 50) * 50;
+  const yMaxT = Math.ceil((Math.max(targetT, last.temp) + 30) / 50) * 50;
+  const logMin = -7, logMax = -5;
+
+  const x = el => pad.left + (el / totalSpan) * pw;
+  const yT = T => pad.top + ph - ((T - yMinT) / (yMaxT - yMinT)) * ph;
+  const yV = v => {
+    const lv = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(1e-8, v))));
+    return pad.top + ph - ((lv - logMin) / (logMax - logMin)) * ph;
+  };
+
+  const gridC = getCssVar('--grid');
+  const axisC = getCssVar('--axis');
+  const textC = getCssVar('--text');
+  const mutedC = getCssVar('--text-muted');
+  const surfC = getCssVar('--surface');
+
+  let out = '';
+
+  // Left Y (Temperature) grid
+  for (let T = yMinT; T <= yMaxT; T += 50) {
+    if ((T - yMinT) % 100 !== 0 && T !== targetT) continue;
+    const yy = yT(T);
+    out += `<line x1="${pad.left}" y1="${yy}" x2="${W - pad.right}" y2="${yy}" stroke="${gridC}" stroke-dasharray="5,5" stroke-width="1"/>`;
+    out += `<text x="${pad.left - 10}" y="${yy + 4}" text-anchor="end" fill="${textC}" font-size="12">${T}</text>`;
+  }
+  // Previous max temperature (degassed boundary) reference line
+  if (prevMaxT > yMinT && prevMaxT < targetT) {
+    const yPrev = yT(prevMaxT);
+    out += `<rect x="${pad.left}" y="${yPrev}" width="${pw}" height="${pad.top + ph - yPrev}" fill="#eab308" fill-opacity="0.045"/>`;
+    out += `<line x1="${pad.left}" y1="${yPrev}" x2="${W - pad.right}" y2="${yPrev}" stroke="#eab308" stroke-dasharray="4,4" stroke-width="1.4" opacity="0.85"/>`;
+    out += `<text x="${pad.left + 8}" y="${yPrev - 6}" fill="#eab308" font-size="11" font-weight="700">既達ライン ${prevMaxT}℃（脱ガス済境界）</text>`;
+  }
+  // Target temperature line (label on left side)
+  const yTarget = yT(targetT);
+  out += `<line x1="${pad.left}" y1="${yTarget}" x2="${W - pad.right}" y2="${yTarget}" stroke="#ec4899" stroke-dasharray="6,4" stroke-width="1.5" opacity="0.8"/>`;
+  out += `<text x="${pad.left + 8}" y="${yTarget - 7}" fill="#ec4899" font-size="11.5" font-weight="700">目標 ${targetT}℃</text>`;
+
+  // Right Y (Vacuum log scale) & Vacuum limit label on the right axis (zero overlap with forecast labels)
+  const yLim = yV(vacLimit);
+  [1e-7, 1e-6, 1e-5].forEach(v => {
+    const yy = yV(v);
+    if (Math.abs(yy - yLim) < 14) return;
+    out += `<text x="${W - pad.right + 8}" y="${yy + 4}" text-anchor="start" fill="#06b6d4" font-size="11.5" font-weight="500">10${toSup(Math.log10(v))}</text>`;
+  });
+  out += `<line x1="${pad.left}" y1="${yLim}" x2="${W - pad.right}" y2="${yLim}" stroke="#ef4444" stroke-dasharray="5,4" stroke-width="1.8"/>`;
+  out += `<text x="${W - pad.right + 8}" y="${yLim + 4}" text-anchor="start" fill="#ef4444" font-size="11" font-weight="700">${fmtSci(vacLimit)} 上限</text>`;
+
+  // X axis time ticks (every 60 min)
+  const xStep = totalSpan > 480 ? 120 : 60;
+  for (let m = 0; m <= totalSpan; m += xStep) {
+    const xx = x(m);
+    out += `<line x1="${xx}" y1="${pad.top}" x2="${xx}" y2="${pad.top + ph}" stroke="${gridC}" stroke-dasharray="4,5" stroke-width="1"/>`;
+    out += `<text x="${xx}" y="${pad.top + ph + 20}" text-anchor="middle" fill="${textC}" font-size="12" font-weight="600">${fmtMinToHHMM(first.absMin + m)}</text>`;
+  }
+
+  // Axes
+  out += `<line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${pad.top + ph}" stroke="${axisC}" stroke-width="1.6"/>`;
+  out += `<line x1="${W - pad.right}" y1="${pad.top}" x2="${W - pad.right}" y2="${pad.top + ph}" stroke="#06b6d4" stroke-width="1.4" opacity="0.7"/>`;
+  out += `<line x1="${pad.left}" y1="${pad.top + ph}" x2="${W - pad.right}" y2="${pad.top + ph}" stroke="${axisC}" stroke-width="1.6"/>`;
+  out += `<text x="${pad.left + pw / 2}" y="${H - 12}" text-anchor="middle" fill="${mutedC}" font-size="12.5" font-weight="600">時刻 (24時間表示)</text>`;
+  out += `<text x="16" y="${pad.top + ph / 2}" text-anchor="middle" fill="#ec4899" font-size="12.5" font-weight="600" transform="rotate(-90 16 ${pad.top + ph / 2})">K-cell温度 (℃)</text>`;
+  out += `<text x="${W - 12}" y="${pad.top + ph / 2}" text-anchor="middle" fill="#06b6d4" font-size="12.5" font-weight="600" transform="rotate(90 ${W - 12} ${pad.top + ph / 2})">真空度 (Pa)</text>`;
+
+  // Vacuum curve
+  let dVac = '';
+  series.forEach((r, i) => { dVac += (i === 0 ? 'M' : 'L') + `${x(r.elMin).toFixed(1)},${yV(r.vac).toFixed(1)} `; });
+  out += `<path d="${dVac}" fill="none" stroke="#06b6d4" stroke-width="2.2" opacity="0.85"/>`;
+
+  // SP stepped curve
+  let dSp = '';
+  series.forEach((r, i) => {
+    if (i === 0) dSp += `M${x(r.elMin).toFixed(1)},${yT(r.sp).toFixed(1)} `;
+    else dSp += `L${x(r.elMin).toFixed(1)},${yT(series[i - 1].sp).toFixed(1)} L${x(r.elMin).toFixed(1)},${yT(r.sp).toFixed(1)} `;
+  });
+  out += `<path d="${dSp}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+
+  // Forecast lines (2-stage bent polylines when below prevMaxT)
+  if (remainT > 0 && predRealDur > 0) {
+    const xEndReal = x(last.elMin + predRealDur);
+    if (fc.isTwoStage && fc.realCrossDur > 0 && fc.realCrossDur < predRealDur) {
+      const xCross = x(last.elMin + fc.realCrossDur);
+      const yCross = yT(prevMaxT);
+      out += `<path d="M${x(last.elMin).toFixed(1)},${yT(last.temp).toFixed(1)} L${xCross.toFixed(1)},${yCross.toFixed(1)} L${xEndReal.toFixed(1)},${yTarget.toFixed(1)}" fill="none" stroke="#f97316" stroke-width="2.6" stroke-dasharray="6,4"/>`;
+      out += `<circle cx="${xCross.toFixed(1)}" cy="${yCross.toFixed(1)}" r="3.5" fill="#f97316" stroke="${surfC}" stroke-width="1.5"/>`;
+    } else {
+      out += `<line x1="${x(last.elMin)}" y1="${yT(last.temp)}" x2="${xEndReal}" y2="${yTarget}" stroke="#f97316" stroke-width="2.6" stroke-dasharray="6,4"/>`;
+    }
+    out += `<circle cx="${xEndReal}" cy="${yTarget}" r="5" fill="#f97316"/>`;
+    out += `<text x="${Math.min(W - pad.right - 4, xEndReal)}" y="${yTarget - 11}" text-anchor="end" fill="#f97316" font-size="11.5" font-weight="700">現状予想 ${fmtMinToHHMM(last.absMin + fc.realDur)}</text>`;
+  }
+  if (remainT > 0 && predOptDur > 0) {
+    const xEndOpt = x(last.elMin + predOptDur);
+    if (fc.isTwoStage && fc.optCrossDur > 0 && fc.optCrossDur < predOptDur) {
+      const xCross = x(last.elMin + fc.optCrossDur);
+      const yCross = yT(prevMaxT);
+      out += `<path d="M${x(last.elMin).toFixed(1)},${yT(last.temp).toFixed(1)} L${xCross.toFixed(1)},${yCross.toFixed(1)} L${xEndOpt.toFixed(1)},${yTarget.toFixed(1)}" fill="none" stroke="#22c55e" stroke-width="2.6" stroke-dasharray="6,4"/>`;
+      out += `<circle cx="${xCross.toFixed(1)}" cy="${yCross.toFixed(1)}" r="3.5" fill="#22c55e" stroke="${surfC}" stroke-width="1.5"/>`;
+    } else {
+      out += `<line x1="${x(last.elMin)}" y1="${yT(last.temp)}" x2="${xEndOpt}" y2="${yTarget}" stroke="#22c55e" stroke-width="2.6" stroke-dasharray="6,4"/>`;
+    }
+    out += `<circle cx="${xEndOpt}" cy="${yTarget}" r="5" fill="#22c55e"/>`;
+    out += `<text x="${xEndOpt}" y="${yTarget + 18}" text-anchor="middle" fill="#22c55e" font-size="11.5" font-weight="700">最適予想 ${fmtMinToHHMM(last.absMin + fc.optDur)}</text>`;
+  }
+
+  // Measured K-cell temperature curve & dots
+  let dTemp = '';
+  series.forEach((r, i) => { dTemp += (i === 0 ? 'M' : 'L') + `${x(r.elMin).toFixed(1)},${yT(r.temp).toFixed(1)} `; });
+  out += `<path d="${dTemp}" fill="none" stroke="#ec4899" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  series.forEach(r => {
+    out += `<circle cx="${x(r.elMin).toFixed(1)}" cy="${yT(r.temp).toFixed(1)}" r="3.5" fill="#fff" stroke="#ec4899" stroke-width="1.8"/>`;
+  });
+
+  // Interactive hover/tap crosshair & highlight dots
+  out += `<line id="kcCross" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + ph}" stroke="${mutedC}" stroke-dasharray="3,3" stroke-width="1.2" visibility="hidden"/>`;
+  out += `<circle id="kcDotT" cx="0" cy="0" r="6" fill="#ec4899" stroke="${surfC}" stroke-width="2" visibility="hidden"/>`;
+  out += `<circle id="kcDotV" cx="0" cy="0" r="5" fill="#06b6d4" stroke="${surfC}" stroke-width="2" visibility="hidden"/>`;
+  out += `<rect id="kcHoverRect" x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>`;
+
+  svg.innerHTML = out;
+
+  // Bind hover / tap tooltip to nearest recorded point
+  const hoverRect = svg.querySelector('#kcHoverRect');
+  const cross = svg.querySelector('#kcCross');
+  const dotT = svg.querySelector('#kcDotT');
+  const dotV = svg.querySelector('#kcDotV');
+  const tip = $('tooltip');
+
+  function showKcTip(e) {
+    const br = svg.getBoundingClientRect();
+    const scaleX = svg.viewBox.baseVal.width / br.width;
+    const mx = (e.clientX - br.left) * scaleX;
+    let nearest = series[0], bestDist = Infinity;
+    series.forEach(r => {
+      const d = Math.abs(x(r.elMin) - mx);
+      if (d < bestDist) { bestDist = d; nearest = r; }
+    });
+    const cx = x(nearest.elMin);
+    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+    dotT.setAttribute('cx', cx); dotT.setAttribute('cy', yT(nearest.temp)); dotT.setAttribute('visibility', 'visible');
+    dotV.setAttribute('cx', cx); dotV.setAttribute('cy', yV(nearest.vac)); dotV.setAttribute('visibility', 'visible');
+    const vacWarnStyle = nearest.vac >= vacLimit * 0.88 ? 'color:#f87171;font-weight:700;' : 'color:#22d3ee;';
+    tip.innerHTML = `<strong>${nearest.time}</strong> (+${nearest.elMin}分)<br>K-cell温度: <strong style="color:#f472b6;">${nearest.temp} ℃</strong><br>SP: ${nearest.sp} ℃ · 出力: <strong>${nearest.out}%</strong><br>真空度: <span style="${vacWarnStyle}">${fmtSciHtml(nearest.vac)} Pa</span>`;
+    tip.style.left = `${Math.min(window.innerWidth - 220, Math.max(10, e.clientX + 14))}px`;
+    tip.style.top = `${Math.max(10, e.clientY - 82)}px`;
+    tip.style.opacity = 1;
+  }
+  hoverRect.addEventListener('mousemove', showKcTip);
+  hoverRect.addEventListener('click', showKcTip);
+  hoverRect.addEventListener('mouseleave', () => {
+    cross.setAttribute('visibility', 'hidden');
+    dotT.setAttribute('visibility', 'hidden');
+    dotV.setAttribute('visibility', 'hidden');
+    tip.style.opacity = 0;
+  });
+}
+
+function renderKcellTable(series) {
+  const tbody = $('kcTbody');
+  if (!tbody) return;
+  tbody.innerHTML = [...series].reverse().map(r => {
+    const prev = r.idx > 0 ? series[r.idx - 1] : null;
+    const dt = prev ? Math.max(1, r.absMin - prev.absMin) : 0;
+    const rate = prev ? ((r.temp - prev.temp) / dt).toFixed(2) : '-';
+    const vacWarn = r.vac >= 4.4e-6 ? 'color:#ef4444;font-weight:700;' : '';
+    return `
+      <tr>
+        <td style="font-weight:700;">${r.time}</td>
+        <td>+${r.elMin}分</td>
+        <td style="${vacWarn}">${fmtSciHtml(r.vac)}</td>
+        <td style="font-weight:700;">${r.temp} ℃</td>
+        <td>${r.sp} ℃</td>
+        <td>${r.out}%</td>
+        <td>${rate === '-' ? '-' : (parseFloat(rate) > 0 ? '+' : '') + rate + ' ℃/m'}</td>
+        <td><button class="kc-del-btn" data-del="${r.idx}">削除</button></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Settings drawer toggle & quick "今" button
+$('kcSettingsBtn').addEventListener('click', () => {
+  $('kcSettingsDrawer').classList.toggle('open');
+});
+$('kcNowBtn').addEventListener('click', () => {
+  $('kcInTime').value = fmtClock24(Date.now(), false);
+});
+
+// Default current time in K-cell input
+$('kcInTime').value = fmtClock24(Date.now(), false);
+
+$('kcAddBtn').addEventListener('click', () => {
+  const time = $('kcInTime').value || fmtClock24(Date.now(), false);
+  const vacVal = parseFloat($('kcInVacVal').value);
+  const vacExp = parseInt($('kcInVacExp').value, 10);
+  const temp = parseFloat($('kcInTemp').value);
+  const sp = parseFloat($('kcInSp').value);
+  const out = parseFloat($('kcInOut').value);
+  if (isNaN(vacVal) || isNaN(temp) || isNaN(sp) || isNaN(out)) {
+    alert('真空度・温度・SP・出力の数値を入力してください。');
+    return;
+  }
+  kcLogs.push({ time, vac: vacVal * Math.pow(10, vacExp), temp, sp, out });
+  saveKcLogs();
+  $('kcInTime').value = fmtClock24(Date.now(), false);
+  $('kcInVacVal').value = '';
+  $('kcInTemp').value = '';
+  $('kcInSp').value = sp;
+  $('kcInOut').value = out;
+  renderKcellAll();
+});
+
+$('kcTbody').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-del]');
+  if (!btn) return;
+  const idx = parseInt(btn.dataset.del, 10);
+  kcLogs.splice(idx, 1);
+  saveKcLogs();
+  renderKcellAll();
+});
+
+$('kcLoadSampleBtn').addEventListener('click', () => {
+  kcLogs = DEFAULT_KCELL_LOGS.map(r => ({ ...r }));
+  saveKcLogs();
+  renderKcellAll();
+});
+
+$('kcClearBtn').addEventListener('click', () => {
+  if (!confirm('K-cellの記録をすべてクリアして新規実験を開始しますか？')) return;
+  kcLogs = [];
+  saveKcLogs();
+  renderKcellAll();
+});
+
+$('kcCsvBtn').addEventListener('click', () => {
+  const series = computeKcSeries();
+  if (!series.length) return;
+  const lines = ['時刻,経過(min),真空度(Pa),K-cell温度(℃),SP(℃),出力(%)'];
+  series.forEach(r => lines.push(`${r.time},${r.elMin},${r.vac.toExponential(1)},${r.temp},${r.sp},${r.out}`));
+  const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kcell_heating_log.csv';
+  a.click();
+});
+
+['kcTargetT', 'kcPrevMaxT', 'kcVacLimit', 'kcVacSafe'].forEach(id => {
+  $(id).addEventListener('input', renderKcellAll);
+  $(id).addEventListener('change', renderKcellAll);
+});
+
+renderKcellAll();
 
 // Keep real-time 24h clock ticking & handle 00-second synchronized auto-start
 setInterval(() => {
