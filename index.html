@@ -1287,6 +1287,8 @@
           <div style="display:flex;gap:4px;">
             <input type="number" id="kcInVacVal" step="0.1" placeholder="2.8" style="width:76px;">
             <select id="kcInVacExp" style="width:78px;">
+              <option value="-9">×10⁻⁹</option>
+              <option value="-8">×10⁻⁸</option>
               <option value="-7">×10⁻⁷</option>
               <option value="-6" selected>×10⁻⁶</option>
               <option value="-5">×10⁻⁵</option>
@@ -3099,12 +3101,14 @@ function renderKcellChart(series, targetT, prevMaxT, vacLimit, fc) {
 
   const yMinT = Math.floor(Math.min(180, first.temp - 20) / 50) * 50;
   const yMaxT = Math.ceil((Math.max(targetT, last.temp) + 30) / 50) * 50;
-  const logMin = -7, logMax = -5;
+  const minVac = Math.min(...series.map(r => r.vac).filter(v => v > 0));
+  const logMin = Math.max(-9, Math.min(-7, Math.floor(Math.log10(minVac || 1e-7))));
+  const logMax = -5;
 
   const x = el => pad.left + (el / totalSpan) * pw;
   const yT = T => pad.top + ph - ((T - yMinT) / (yMaxT - yMinT)) * ph;
   const yV = v => {
-    const lv = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(1e-8, v))));
+    const lv = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(1e-10, v))));
     return pad.top + ph - ((lv - logMin) / (logMax - logMin)) * ph;
   };
 
@@ -3135,13 +3139,13 @@ function renderKcellChart(series, targetT, prevMaxT, vacLimit, fc) {
   out += `<line x1="${pad.left}" y1="${yTarget}" x2="${W - pad.right}" y2="${yTarget}" stroke="#ec4899" stroke-dasharray="6,4" stroke-width="1.5" opacity="0.8"/>`;
   out += `<text x="${pad.left + 8}" y="${yTarget - 7}" fill="#ec4899" font-size="11.5" font-weight="700">目標 ${targetT}℃</text>`;
 
-  // Right Y (Vacuum log scale) & Vacuum limit label on the right axis (zero overlap with forecast labels)
+  // Right Y (Vacuum log scale, auto-expands down to 10^-8 / 10^-9) & Vacuum limit label on the right axis
   const yLim = yV(vacLimit);
-  [1e-7, 1e-6, 1e-5].forEach(v => {
-    const yy = yV(v);
-    if (Math.abs(yy - yLim) < 14) return;
-    out += `<text x="${W - pad.right + 8}" y="${yy + 4}" text-anchor="start" fill="#06b6d4" font-size="11.5" font-weight="500">10${toSup(Math.log10(v))}</text>`;
-  });
+  for (let e = logMin; e <= logMax; e++) {
+    const yy = yV(Math.pow(10, e));
+    if (Math.abs(yy - yLim) < 14) continue;
+    out += `<text x="${W - pad.right + 8}" y="${yy + 4}" text-anchor="start" fill="#06b6d4" font-size="11.5" font-weight="500">10${toSup(e)}</text>`;
+  }
   out += `<line x1="${pad.left}" y1="${yLim}" x2="${W - pad.right}" y2="${yLim}" stroke="#ef4444" stroke-dasharray="5,4" stroke-width="1.8"/>`;
   out += `<text x="${W - pad.right + 8}" y="${yLim + 4}" text-anchor="start" fill="#ef4444" font-size="11" font-weight="700">${fmtSci(vacLimit)} 上限</text>`;
 
